@@ -13,7 +13,6 @@ FocusScope {
     required property FlightReplay flight
     // Filled by the analysis rules when they are implemented.
     readonly property var events: []
-    readonly property var phases: []
 
     focus: true
 
@@ -82,7 +81,7 @@ FocusScope {
                     track: root.flight.track
                     markers: root.events
                     vehicle: root.flight.coordinate
-                    headingDeg: root.flight.headingDeg
+                    headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onMarkerClicked: index => root.showEvent(index)
@@ -137,7 +136,6 @@ FocusScope {
         Timeline {
             flight: root.flight
             events: root.events
-            phases: root.phases
             Layout.fillWidth: true
         }
     }

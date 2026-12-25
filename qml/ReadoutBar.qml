@@ -66,8 +66,16 @@ Rectangle {
             value: root.known(root.flight.speedMps, qsTr("%1 m/s").arg(root.flight.speedMps.toFixed(1)))
         }
         Readout {
+            name: qsTr("Heading")
+            // Rounding may give 360, which is written as 0.
+            value: root.known(root.flight.headingDeg, qsTr("%1°").arg(Math.round(root.flight.headingDeg) % 360))
+        }
+        Readout {
             name: qsTr("Battery")
-            value: root.known(root.flight.batteryPercent, qsTr("%1%").arg(root.flight.batteryPercent.toFixed(0)))
+            // Some autopilots only know the voltage.
+            value: !isNaN(root.flight.batteryPercent)
+                   ? qsTr("%1%").arg(root.flight.batteryPercent.toFixed(0))
+                   : root.known(root.flight.batteryVoltageV, qsTr("%1 V").arg(root.flight.batteryVoltageV.toFixed(1)))
             warning: root.flight.batteryPercent < 20
         }
         Readout {
@@ -78,7 +86,8 @@ Rectangle {
         }
         Readout {
             name: qsTr("Link")
-            value: root.flight.mode === "" ? "–" : root.flight.linkLost ? qsTr("Lost") : qsTr("OK")
+            value: root.flight.linkLost ? qsTr("Lost")
+                 : root.known(root.flight.linkPercent, qsTr("%1%").arg(root.flight.linkPercent.toFixed(0)))
             warning: root.flight.linkLost
         }
         Readout {

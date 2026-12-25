@@ -22,11 +22,12 @@ Item {
             strokeWidth: 1.5
             fillColor: "transparent"
 
-            PathPolyline {
-                path: root.durationS <= 0 ? [] : root.chartData.points.map(point => Qt.point(
-                    point.x / root.durationS * root.width,
-                    root.height * (root.chartData.maximum - point.y)
-                        / (root.chartData.maximum - root.chartData.minimum)))
+            PathMultiline {
+                paths: root.durationS <= 0 ? [] : root.chartData.segments.map(
+                    segment => segment.map(point => Qt.point(
+                        point.x / root.durationS * root.width,
+                        root.height * (root.chartData.maximum - point.y)
+                            / (root.chartData.maximum - root.chartData.minimum))))
             }
         }
     }

@@ -11,6 +11,7 @@ qt_add_qml_module(groundseen_models
         flight_loader.h
         flight_replay.cpp
         flight_replay.h
+        timeline_span.h
 )
 # The generated type registration includes our headers by file name only.
 target_include_directories(groundseen_models

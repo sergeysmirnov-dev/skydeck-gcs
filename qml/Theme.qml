@@ -25,6 +25,9 @@ QtObject {
 
     function clock(seconds: real): string {
         const whole = Math.floor(seconds)
-        return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0")
+        const hours = Math.floor(whole / 3600)
+        const minutes = Math.floor(whole / 60) % 60
+        const start = hours > 0 ? hours + ":" + String(minutes).padStart(2, "0") : String(minutes)
+        return start + ":" + String(whole % 60).padStart(2, "0")
     }
 }

@@ -5,7 +5,8 @@ what the drone filmed, in how much detail, and what it missed.
 Intended for civil surveys, site inspection and search for missing people.
 
 **Status: early development.** The application opens a MAVLink telemetry log (`.tlog`) and
-replays it: track and drone on the map, main readings, charts. Finding flight events comes next.
+replays it: track and drone on the map, readings, flight modes,
+link quality and charts on a shared timeline. Finding flight events comes next.
 
 > Demo project, civil use only. Not tested with a real aircraft.
 > If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.

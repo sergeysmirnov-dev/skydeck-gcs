@@ -4,6 +4,8 @@
 #include "models/flight_replay.h"
 
 #include "core/chart_series.h"
+#include "core/link_quality.h"
+#include "core/mode_spans.h"
 
 #include <QDateTime>
 #include <QFuture>
@@ -26,6 +28,7 @@ constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
 // Enough for a chart as wide as the screen.
 constexpr std::size_t kChartIntervals = 600;
 constexpr double kMinTrackStepM = 1;
+constexpr int kMaxTimeMarks = 10;
 
 double secondsBetween(std::int64_t startUs, std::int64_t endUs)
 {
@@ -44,27 +47,75 @@ QList<QGeoCoordinate> trackOf(const VehicleData &vehicle)
     return track;
 }
 
-// valueOf returns NaN for samples that should not be drawn.
+// valueOf returns NaN for samples that should not be drawn. Gaps are sorted by time.
 template <typename Sample, typename ValueOf>
-ChartData chartOf(const TimeSeries<Sample> &series, std::int64_t startUs, ValueOf valueOf)
+ChartData chartOf(const std::vector<Sample> &samples, const TimeRange &range,
+                  const std::vector<TimeRange> &gaps, ValueOf valueOf)
 {
-    std::vector<ChartPoint> points;
-    points.reserve(series.samples().size());
-    for (const Sample &sample : series.samples()) {
-        const double value = valueOf(sample);
-        if (!std::isnan(value))
-            points.push_back({secondsBetween(startUs, sample.timestampUs), value});
-    }
-
     ChartData chart;
     double highest = 0;
-    for (const ChartPoint &point : thinnedOut(points, kChartIntervals)) {
-        chart.points.append(QPointF(point.timeS, point.value));
-        chart.minimum = std::min(chart.minimum, point.value);
-        highest = std::max(highest, point.value);
+    std::vector<ChartPoint> segment;
+
+    const auto finishSegment = [&] {
+        if (segment.empty())
+            return;
+        // Each segment gets a share of points that matches its length.
+        const double share = (segment.back().timeS - segment.front().timeS)
+            / std::max(secondsBetween(range.startUs, range.endUs), 1.0);
+        QList<QPointF> points;
+        for (const ChartPoint &point :
+             thinnedOut(segment, std::size_t(std::ceil(share * kChartIntervals)))) {
+            points.append(QPointF(point.timeS, point.value));
+            chart.minimum = std::min(chart.minimum, point.value);
+            highest = std::max(highest, point.value);
+        }
+        chart.segments.append(points);
+        segment.clear();
+    };
+
+    auto gap = gaps.begin();
+    for (const Sample &sample : samples) {
+        const double value = valueOf(sample);
+        if (std::isnan(value))
+            continue;
+        if (gap != gaps.end() && sample.timestampUs >= gap->endUs) {
+            finishSegment();
+            while (gap != gaps.end() && sample.timestampUs >= gap->endUs)
+                ++gap;
+        }
+        segment.push_back({secondsBetween(range.startUs, sample.timestampUs), value});
     }
+    finishSegment();
     chart.maximum = roundAxisMaximum(highest);
     return chart;
+}
+
+struct LinkSample {
+    std::int64_t timestampUs = 0;
+    double percent = kUnknown;
+};
+
+std::vector<LinkSample> linkSamplesOf(const VehicleData &vehicle, const TimeRange &range)
+{
+    constexpr std::int64_t stepUs = 1'000'000;
+    std::vector<LinkSample> samples;
+    for (std::int64_t timestampUs = range.startUs; timestampUs <= range.endUs; timestampUs += stepUs) {
+        const VehicleState state = stateAt(vehicle, timestampUs);
+        if (!state.linkLost)
+            samples.push_back({timestampUs, state.linkQualityPercent.value_or(kUnknown)});
+    }
+    return samples;
+}
+
+QList<TimelineSpan> modesOf(const VehicleData &vehicle, std::int64_t startUs)
+{
+    QList<TimelineSpan> modes;
+    for (const ModeSpan &span : modeSpans(vehicle)) {
+        modes.append({.name = QString::fromStdString(span.modeName),
+                      .startS = secondsBetween(startUs, span.range.startUs),
+                      .endS = secondsBetween(startUs, span.range.endUs)});
+    }
+    return modes;
 }
 
 double percentOf(const BatterySample &sample)
@@ -115,12 +166,17 @@ void FlightReplay::finishLoading(LoadedFlight flight)
             QDateTime::fromMSecsSinceEpoch(m_range.startUs / 1000, QTimeZone::UTC),
             QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
         m_track = trackOf(*m_vehicle);
-        m_altitudeChart = chartOf(m_vehicle->motion, m_range.startUs, [](const MotionSample &sample) {
+        m_modes = modesOf(*m_vehicle, m_range.startUs);
+        const std::vector<TimeRange> gaps = linkGaps(*m_vehicle);
+        const auto &motion = m_vehicle->motion.samples();
+        m_altitudeChart = chartOf(motion, m_range, gaps, [](const MotionSample &sample) {
             return sample.altitudeAboveHomeM;
         });
-        m_speedChart = chartOf(m_vehicle->motion, m_range.startUs,
+        m_speedChart = chartOf(motion, m_range, gaps,
                                [](const MotionSample &sample) { return sample.groundSpeedMps; });
-        m_batteryChart = chartOf(m_vehicle->batteries, m_range.startUs, percentOf);
+        m_batteryChart = chartOf(m_vehicle->batteries.samples(), m_range, gaps, percentOf);
+        m_linkChart = chartOf(linkSamplesOf(*m_vehicle, m_range), m_range, gaps,
+                              [](const LinkSample &sample) { return sample.percent; });
         m_positionUs = m_range.startUs;
         m_state = stateAt(*m_vehicle, m_positionUs);
         emit flightChanged();
@@ -140,9 +196,52 @@ void FlightReplay::moveTo(std::int64_t timestampUs)
 
 void FlightReplay::seek(double timeS)
 {
+    if (!std::isnan(timeS))
+        moveTo(timestampAt(timeS));
+}
+
+std::int64_t FlightReplay::timestampAt(double timeS) const
+{
     // Limits the value first: a huge one does not fit into an integer.
     const double insideS = std::clamp(timeS, 0.0, durationS());
-    moveTo(m_range.startUs + std::llround(insideS * kUsPerSecond));
+    return m_range.startUs + std::llround(insideS * kUsPerSecond);
+}
+
+// Unlike the readings at the time cursor, charts do not repeat old values during a gap.
+VehicleState FlightReplay::receivedStateAt(double timeS) const
+{
+    if (!m_vehicle || std::isnan(timeS))
+        return {};
+    const VehicleState state = stateAt(*m_vehicle, timestampAt(timeS));
+    return state.linkLost ? VehicleState{} : state;
+}
+
+double FlightReplay::altitudeAt(double timeS) const
+{
+    const VehicleState state = receivedStateAt(timeS);
+    return state.motion ? state.motion->altitudeAboveHomeM : kUnknown;
+}
+
+double FlightReplay::speedAt(double timeS) const
+{
+    const VehicleState state = receivedStateAt(timeS);
+    return state.motion ? state.motion->groundSpeedMps : kUnknown;
+}
+
+double FlightReplay::batteryAt(double timeS) const
+{
+    const VehicleState state = receivedStateAt(timeS);
+    return state.battery ? percentOf(*state.battery) : kUnknown;
+}
+
+double FlightReplay::linkAt(double timeS) const
+{
+    return receivedStateAt(timeS).linkQualityPercent.value_or(kUnknown);
+}
+
+double FlightReplay::timeMarkStepS() const
+{
+    return groundseen::timeMarkStepS(durationS(), kMaxTimeMarks);
 }
 
 void FlightReplay::advance(double elapsedS)
@@ -198,7 +297,7 @@ QGeoCoordinate FlightReplay::coordinate() const
 
 double FlightReplay::headingDeg() const
 {
-    return m_state.attitude ? m_state.attitude->headingDeg : 0;
+    return m_state.attitude ? m_state.attitude->headingDeg : kUnknown;
 }
 
 double FlightReplay::altitudeM() const
@@ -214,6 +313,16 @@ double FlightReplay::speedMps() const
 double FlightReplay::batteryPercent() const
 {
     return m_state.battery ? percentOf(*m_state.battery) : kUnknown;
+}
+
+double FlightReplay::batteryVoltageV() const
+{
+    return m_state.battery ? m_state.battery->voltageV.value_or(kUnknown) : kUnknown;
+}
+
+double FlightReplay::linkPercent() const
+{
+    return m_state.linkQualityPercent.value_or(kUnknown);
 }
 
 bool FlightReplay::isGpsLost() const

@@ -118,6 +118,13 @@ independent of language.
 An event states only what the data supports, and a cause is only ever given as possible. While GPS is lost, the true position is unknown, so the
 text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m".
 
+## Link quality
+
+The autopilot numbers its packets, so missing numbers show how many were lost. The quality is the share
+of packets received during the last five seconds. After three seconds without any packet the link counts
+as lost: charts break there instead of drawing a line through the gap, and the readings keep the last
+known values next to a "Lost" mark.
+
 ## Errors
 
 Damaged packets are skipped and counted, then reading continues with the next valid packet.

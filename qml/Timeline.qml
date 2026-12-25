@@ -14,8 +14,6 @@ Rectangle {
     required property FlightReplay flight
     // Objects with "timeS" and "warning".
     required property var events
-    // Objects with "name", "startS" and "endS".
-    required property var phases
     property bool allCharts: false
 
     color: Theme.panel
@@ -26,6 +24,9 @@ Rectangle {
 
         required property string name
         required property chartData chartData
+        // Value under the mouse, NaN if there is none.
+        required property real hoverValue
+        property int decimals: 0
 
         Layout.fillWidth: true
         Layout.preferredHeight: 64
@@ -42,10 +43,27 @@ Rectangle {
             chartData: chart.chartData
             durationS: root.flight.durationS
         }
-        Label {
+        Row {
             x: 6
             y: 3
-            text: chart.name
+            spacing: 8
+
+            Label {
+                text: chart.name
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSmall
+            }
+            Label {
+                text: isNaN(chart.hoverValue) ? "" : chart.hoverValue.toFixed(chart.decimals)
+                font.pixelSize: Theme.fontSmall
+            }
+        }
+        Label {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            y: 3
+            visible: root.flight.loaded
+            text: qsTr("max %1").arg(chart.chartData.maximum)
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
         }
@@ -102,6 +120,11 @@ Rectangle {
             Layout.alignment: Qt.AlignTop
             implicitHeight: rows.implicitHeight
 
+            // Moment under the mouse, NaN when it is elsewhere.
+            readonly property real hoverS: seekArea.containsMouse && root.flight.loaded
+                                           ? Math.max(0, Math.min(1, seekArea.mouseX / width)) * root.flight.durationS
+                                           : NaN
+
             function xAt(timeS: real): real {
                 return root.flight.durationS > 0 ? timeS / root.flight.durationS * width : 0
             }
@@ -117,23 +140,23 @@ Rectangle {
                     Layout.preferredHeight: 22
 
                     Repeater {
-                        model: root.phases
+                        model: root.flight.modes
 
                         Rectangle {
-                            id: phase
+                            id: mode
 
-                            required property var modelData
+                            required property timelineSpan modelData
 
                             x: plot.xAt(modelData.startS)
-                            width: plot.xAt(modelData.endS) - x - 2
+                            width: Math.max(1, plot.xAt(modelData.endS) - x - 2)
                             height: parent.height
                             radius: 3
                             color: Theme.panelRaised
 
                             Label {
                                 anchors.centerIn: parent
-                                width: Math.min(implicitWidth, parent.width - 4)
-                                text: phase.modelData.name
+                                width: Math.max(0, Math.min(implicitWidth, parent.width - 4))
+                                text: mode.modelData.name
                                 elide: Text.ElideRight
                                 font.pixelSize: Theme.fontSmall
                             }
@@ -143,16 +166,48 @@ Rectangle {
                 Chart {
                     name: qsTr("Altitude, m")
                     chartData: root.flight.altitudeChart
+                    hoverValue: root.flight.altitudeAt(plot.hoverS)
+                    decimals: 1
                 }
                 Chart {
                     name: qsTr("Speed, m/s")
                     chartData: root.flight.speedChart
+                    hoverValue: root.flight.speedAt(plot.hoverS)
+                    decimals: 1
                     visible: root.allCharts
                 }
                 Chart {
                     name: qsTr("Battery, %")
                     chartData: root.flight.batteryChart
+                    hoverValue: root.flight.batteryAt(plot.hoverS)
                     visible: root.allCharts
+                }
+                Chart {
+                    name: qsTr("Link, %")
+                    chartData: root.flight.linkChart
+                    hoverValue: root.flight.linkAt(plot.hoverS)
+                    visible: root.allCharts
+                }
+                Item {
+                    id: timeMarks
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 16
+
+                    Repeater {
+                        model: root.flight.loaded
+                               ? Math.floor(root.flight.durationS / root.flight.timeMarkStepS) + 1 : 0
+
+                        Label {
+                            required property int index
+                            readonly property real timeS: index * root.flight.timeMarkStepS
+
+                            x: Math.max(0, Math.min(plot.width - width, plot.xAt(timeS) - width / 2))
+                            text: Theme.clock(timeS)
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fontSmall
+                        }
+                    }
                 }
             }
 
@@ -165,7 +220,7 @@ Rectangle {
                     x: plot.xAt(modelData.timeS) - 1
                     y: 26
                     width: 2
-                    height: plot.height - y
+                    height: plot.height - y - timeMarks.height
                     color: modelData.warning ? Theme.warning : Theme.textMuted
                 }
             }
@@ -173,16 +228,44 @@ Rectangle {
             Rectangle {
                 x: plot.xAt(root.flight.positionS) - 1
                 width: 2
-                height: parent.height
+                height: parent.height - timeMarks.height
                 color: Theme.text
             }
 
+            Rectangle {
+                visible: !isNaN(plot.hoverS)
+                x: visible ? plot.xAt(plot.hoverS) : 0
+                width: 1
+                height: parent.height - timeMarks.height
+                color: Theme.textMuted
+            }
+            Label {
+                objectName: "hoverTime"
+                visible: !isNaN(plot.hoverS)
+                x: visible ? Math.max(0, Math.min(plot.width - width, plot.xAt(plot.hoverS) - width / 2)) : 0
+                anchors.bottom: parent.bottom
+                leftPadding: 4
+                rightPadding: 4
+                text: visible ? Theme.clock(plot.hoverS) : ""
+                font.pixelSize: Theme.fontSmall
+                background: Rectangle {
+                    color: Theme.panelRaised
+                    radius: 3
+                }
+            }
+
             MouseArea {
+                id: seekArea
+
                 objectName: "seekArea"
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onPressed: mouse => seekTo(mouse.x)
-                onPositionChanged: mouse => seekTo(mouse.x)
+                onPositionChanged: mouse => {
+                    if (pressed)
+                        seekTo(mouse.x)
+                }
 
                 function seekTo(x: real) {
                     root.flight.seek(x / width * root.flight.durationS)

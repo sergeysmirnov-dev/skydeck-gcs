@@ -9,15 +9,16 @@
 #include <QtQml/qqmlregistration.h>
 
 // One curve, ready to draw: x is seconds from the start of the flight.
+// It is split into segments where the link was lost, so that no line covers the gap.
 struct ChartData {
     Q_GADGET
     QML_VALUE_TYPE(chartData)
-    Q_PROPERTY(QList<QPointF> points MEMBER points)
+    Q_PROPERTY(QList<QList<QPointF>> segments MEMBER segments)
     Q_PROPERTY(double minimum MEMBER minimum)
     Q_PROPERTY(double maximum MEMBER maximum)
 
 public:
-    QList<QPointF> points;
+    QList<QList<QPointF>> segments;
     double minimum = 0;
     double maximum = 1;
 };

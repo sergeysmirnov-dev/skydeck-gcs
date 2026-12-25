@@ -32,6 +32,9 @@ private slots:
     void emptyReplayIsHarmless();
     void opensSurveyFlight();
     void stateFollowsTimeCursor();
+    void lostLinkBreaksCharts();
+    void weakLinkIsMeasured();
+    void modesCoverTheFlight();
     void playbackStopsAtTheEnd();
     void seekStaysInsideTheFlight();
     void failedOpenKeepsTheFlight();
@@ -63,8 +66,8 @@ void TestFlightReplay::opensSurveyFlight()
     QVERIFY(replay.track().size() > 1'000);
 
     // The short climb to 125 m must survive the reduction of points.
-    const auto points = replay.altitudeChart().points;
-    QVERIFY(std::ranges::any_of(points, [](const QPointF &point) { return point.y() > 124.5; }));
+    const auto segments = replay.altitudeChart().segments;
+    QVERIFY(std::ranges::any_of(segments.first(), [](const QPointF &point) { return point.y() > 124.5; }));
     QCOMPARE(replay.altitudeChart().maximum, 150.0);
     QCOMPARE(replay.batteryChart().maximum, 100.0);
 }
@@ -101,6 +104,47 @@ void TestFlightReplay::stateFollowsTimeCursor()
     QVERIFY(replay.isGpsLost());
 }
 
+void TestFlightReplay::lostLinkBreaksCharts()
+{
+    FlightReplay replay;
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    for (const ChartData &chart : {replay.altitudeChart(), replay.speedChart(),
+                                   replay.batteryChart(), replay.linkChart()}) {
+        QCOMPARE(chart.segments.size(), 2);
+        QVERIFY(chart.segments[0].last().x() < 703.1);
+        QVERIFY(chart.segments[1].first().x() >= 710);
+    }
+
+    QVERIFY(std::abs(replay.altitudeAt(520.5) - 125) < 0.1);
+    QVERIFY(std::isnan(replay.altitudeAt(708)));
+    QVERIFY(std::isnan(replay.linkAt(708)));
+    QVERIFY(!std::isnan(replay.batteryAt(712)));
+}
+
+void TestFlightReplay::weakLinkIsMeasured()
+{
+    FlightReplay replay;
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    QCOMPARE(replay.linkAt(600), 100.0);
+    replay.seek(840); // every third packet is lost
+    QVERIFY(std::abs(replay.linkPercent() - 67) < 2);
+    QVERIFY(!replay.isLinkLost());
+}
+
+void TestFlightReplay::modesCoverTheFlight()
+{
+    FlightReplay replay;
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    const auto modes = replay.modes();
+    QCOMPARE(modes.size(), 3);
+    QCOMPARE(modes[0].name, QStringLiteral("GUIDED"));
+    QCOMPARE(modes[1].name, QStringLiteral("AUTO"));
+    QCOMPARE(modes[2].name, QStringLiteral("RTL"));
+    QVERIFY(std::abs(modes[1].startS - 45) < 0.1);
+    QCOMPARE(modes[1].endS, modes[2].startS);
+    QVERIFY(std::abs(modes[2].endS - replay.durationS()) < 0.1);
+}
+
 void TestFlightReplay::playbackStopsAtTheEnd()
 {
     FlightReplay replay;
@@ -131,6 +175,12 @@ void TestFlightReplay::seekStaysInsideTheFlight()
     QCOMPARE(replay.positionS(), 0.0);
     replay.seek(std::numeric_limits<double>::max());
     QCOMPARE(replay.positionS(), replay.durationS());
+
+    constexpr double noTime = std::numeric_limits<double>::quiet_NaN();
+    replay.seek(noTime);
+    QCOMPARE(replay.positionS(), replay.durationS());
+    QVERIFY(std::isnan(replay.altitudeAt(noTime)));
+    QVERIFY(std::isnan(replay.linkAt(noTime)));
 }
 
 void TestFlightReplay::failedOpenKeepsTheFlight()

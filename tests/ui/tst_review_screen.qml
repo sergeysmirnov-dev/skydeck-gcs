@@ -69,6 +69,17 @@ Item {
             compare(replay.positionS, replay.durationS)
         }
 
+        function test_hoverShowsTimeWithoutSeeking() {
+            const area = findChild(screen, "seekArea")
+            const label = findChild(screen, "hoverTime")
+            mouseMove(area, area.width / 2, 40)
+            tryVerify(() => label.visible)
+            compare(label.text, "9:21")
+            compare(replay.positionS, 0)
+            mouseMove(screen, 5, 5)
+            tryVerify(() => !label.visible)
+        }
+
         function test_keyboard() {
             keyClick(Qt.Key_Right)
             compare(replay.positionS, 5)

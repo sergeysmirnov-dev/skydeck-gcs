@@ -6,6 +6,7 @@
 #include "models/chart_data.h"
 #include "core/vehicle_state.h"
 #include "models/flight_loader.h"
+#include "models/timeline_span.h"
 
 #include <QGeoCoordinate>
 #include <QObject>
@@ -27,9 +28,12 @@ class FlightReplay : public QObject
     Q_PROPERTY(double durationS READ durationS NOTIFY flightChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY flightChanged)
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY flightChanged)
+    Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY flightChanged)
+    Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY flightChanged)
     Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY flightChanged)
     Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY flightChanged)
     Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY flightChanged)
+    Q_PROPERTY(ChartData linkChart READ linkChart NOTIFY flightChanged)
 
     Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
     Q_PROPERTY(double playbackSpeed READ playbackSpeed WRITE setPlaybackSpeed NOTIFY playbackSpeedChanged)
@@ -40,8 +44,10 @@ class FlightReplay : public QObject
     Q_PROPERTY(double altitudeM READ altitudeM NOTIFY positionChanged)
     Q_PROPERTY(double speedMps READ speedMps NOTIFY positionChanged)
     Q_PROPERTY(double batteryPercent READ batteryPercent NOTIFY positionChanged)
+    Q_PROPERTY(double batteryVoltageV READ batteryVoltageV NOTIFY positionChanged)
     Q_PROPERTY(bool gpsLost READ isGpsLost NOTIFY positionChanged)
     Q_PROPERTY(int satellites READ satellites NOTIFY positionChanged)
+    Q_PROPERTY(double linkPercent READ linkPercent NOTIFY positionChanged)
     Q_PROPERTY(bool linkLost READ isLinkLost NOTIFY positionChanged)
     Q_PROPERTY(QString mode READ mode NOTIFY positionChanged)
 
@@ -57,6 +63,13 @@ public:
     // Moves the time cursor while playing. The screen calls it for every frame.
     Q_INVOKABLE void advance(double elapsedS);
 
+    // Values at any moment, for reading a chart. NaN while the link is lost
+    // and when the moment itself is NaN.
+    Q_INVOKABLE double altitudeAt(double timeS) const;
+    Q_INVOKABLE double speedAt(double timeS) const;
+    Q_INVOKABLE double batteryAt(double timeS) const;
+    Q_INVOKABLE double linkAt(double timeS) const;
+
     bool isLoading() const { return m_loading; }
     QString errorText() const { return m_errorText; }
 
@@ -65,9 +78,12 @@ public:
     double durationS() const;
     double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
     QList<QGeoCoordinate> track() const { return m_track; }
+    QList<TimelineSpan> modes() const { return m_modes; }
+    double timeMarkStepS() const;
     ChartData altitudeChart() const { return m_altitudeChart; }
     ChartData speedChart() const { return m_speedChart; }
     ChartData batteryChart() const { return m_batteryChart; }
+    ChartData linkChart() const { return m_linkChart; }
 
     bool isPlaying() const { return m_playing; }
     double playbackSpeed() const { return m_playbackSpeed; }
@@ -79,8 +95,10 @@ public:
     double altitudeM() const;
     double speedMps() const;
     double batteryPercent() const;
+    double batteryVoltageV() const;
     bool isGpsLost() const;
     int satellites() const;
+    double linkPercent() const;
     bool isLinkLost() const { return m_state.linkLost; }
     QString mode() const;
 
@@ -94,6 +112,8 @@ signals:
 private:
     void finishLoading(LoadedFlight flight);
     void setPlaying(bool playing);
+    std::int64_t timestampAt(double timeS) const;
+    groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);
 
     LoadedFlight m_flight;
@@ -104,6 +124,8 @@ private:
     ChartData m_altitudeChart;
     ChartData m_speedChart;
     ChartData m_batteryChart;
+    ChartData m_linkChart;
+    QList<TimelineSpan> m_modes;
 
     std::int64_t m_positionUs = 0;
     groundseen::VehicleState m_state;
