@@ -29,6 +29,9 @@ public:
         return next == m_samples.begin() ? nullptr : &*std::prev(next);
     }
 
+    // The newest sample, to complete data that arrives in parts. The time must not be changed.
+    [[nodiscard]] Sample *newest() { return m_samples.empty() ? nullptr : &m_samples.back(); }
+
     [[nodiscard]] const std::vector<Sample> &samples() const { return m_samples; }
 
 private:

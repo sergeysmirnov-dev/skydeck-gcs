@@ -53,6 +53,16 @@ struct HeartbeatSample {
     bool armed = false;
 };
 
+enum class MessageLevel { Error, Warning, Info };
+
+// Text that the autopilot sent to the operator.
+struct MessageSample {
+    std::int64_t timestampUs = 0;
+    MessageLevel level = MessageLevel::Info;
+    std::string text;
+    int partGroup = 0; // long texts arrive in parts with the same non-zero number
+};
+
 // Every packet from the autopilot, including types we do not read.
 struct PacketSample {
     std::int64_t timestampUs = 0;
@@ -66,6 +76,7 @@ struct VehicleData {
     TimeSeries<BatterySample> batteries;
     TimeSeries<GpsSample> gps;
     TimeSeries<HeartbeatSample> heartbeats;
+    TimeSeries<MessageSample> messages;
     TimeSeries<PacketSample> packets;
 
     // Empty when the vehicle sent nothing we understand.

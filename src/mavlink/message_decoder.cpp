@@ -5,7 +5,9 @@
 
 #include "mavlink/flight_mode.h"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <numbers>
 
@@ -91,6 +93,33 @@ void decodeGps(std::int64_t timestampUs, const mavlink_message_t &message, Vehic
     vehicle.gps.append(sample);
 }
 
+MessageLevel levelOf(std::uint8_t mavSeverity)
+{
+    if (mavSeverity <= MAV_SEVERITY_ERROR)
+        return MessageLevel::Error;
+    return mavSeverity == MAV_SEVERITY_WARNING ? MessageLevel::Warning : MessageLevel::Info;
+}
+
+void decodeText(std::int64_t timestampUs, const mavlink_message_t &message, VehicleData &vehicle)
+{
+    mavlink_statustext_t data;
+    mavlink_msg_statustext_decode(&message, &data);
+    // The text has no terminating zero when it fills the whole field.
+    const std::string text(data.text, std::find(std::begin(data.text), std::end(data.text), '\0'));
+
+    MessageSample *newest = vehicle.messages.newest();
+    if (data.id != 0 && data.chunk_seq > 0 && newest && newest->partGroup == data.id) {
+        newest->text += text;
+        return;
+    }
+    vehicle.messages.append({
+        .timestampUs = timestampUs,
+        .level = levelOf(data.severity),
+        .text = text,
+        .partGroup = data.id,
+    });
+}
+
 } // namespace
 
 void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, FlightStore &store)
@@ -116,6 +145,9 @@ void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, F
         break;
     case MAVLINK_MSG_ID_GPS_RAW_INT:
         decodeGps(timestampUs, message, vehicle);
+        break;
+    case MAVLINK_MSG_ID_STATUSTEXT:
+        decodeText(timestampUs, message, vehicle);
         break;
     default:
         break;

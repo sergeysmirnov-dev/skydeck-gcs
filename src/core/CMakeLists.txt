@@ -7,6 +7,10 @@ add_library(groundseen_core STATIC
     chart_series.h
     flight_store.cpp
     flight_store.h
+    flight_summary.cpp
+    flight_summary.h
+    geo.cpp
+    geo.h
     link_quality.cpp
     link_quality.h
     mode_spans.cpp

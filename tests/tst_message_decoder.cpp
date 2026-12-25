@@ -6,7 +6,9 @@
 
 #include <QTest>
 
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <numbers>
 
@@ -58,6 +60,16 @@ mavlink_message_t gps(std::uint8_t fixType, std::uint8_t satellites)
     return message;
 }
 
+mavlink_message_t statusText(std::uint8_t severity, const char *text, std::uint16_t id = 0,
+                             std::uint8_t part = 0)
+{
+    char field[MAVLINK_MSG_STATUSTEXT_FIELD_TEXT_LEN] = {};
+    std::copy_n(text, std::min(std::strlen(text), sizeof(field)), field);
+    mavlink_message_t message{};
+    mavlink_msg_statustext_pack(kVehicleId, MAV_COMP_ID_AUTOPILOT1, &message, severity, field, id, part);
+    return message;
+}
+
 } // namespace
 
 class TestMessageDecoder : public QObject
@@ -73,6 +85,8 @@ private slots:
     void brokenAttitudeIsIgnored();
     void unknownBatteryValuesStayEmpty();
     void gpsNeeds3dFix();
+    void textKeepsItsLevel();
+    void longTextIsJoined();
     void everyAutopilotPacketIsCounted();
     void otherDevicesAreIgnored();
     void modeNameDependsOnVehicleType();
@@ -162,6 +176,33 @@ void TestMessageDecoder::gpsNeeds3dFix()
     QCOMPARE(samples.at(0).satelliteCount.value(), 14);
     QVERIFY(!samples.at(1).hasFix);
     QVERIFY(!samples.at(1).satelliteCount);
+}
+
+void TestMessageDecoder::textKeepsItsLevel()
+{
+    FlightStore store;
+    decodeMessage(kTimeUs, statusText(MAV_SEVERITY_CRITICAL, "EKF variance"), store);
+    decodeMessage(kTimeUs + 1, statusText(MAV_SEVERITY_WARNING, "Battery 1 is low"), store);
+    decodeMessage(kTimeUs + 2, statusText(MAV_SEVERITY_INFO, "Reached waypoint"), store);
+    const auto &samples = store.vehicle(kVehicleId).messages.samples();
+    QCOMPARE(samples.size(), 3u);
+    QCOMPARE(samples[0].text, std::string("EKF variance"));
+    QVERIFY(samples[0].level == MessageLevel::Error);
+    QVERIFY(samples[1].level == MessageLevel::Warning);
+    QVERIFY(samples[2].level == MessageLevel::Info);
+}
+
+void TestMessageDecoder::longTextIsJoined()
+{
+    const std::string firstPart(50, 'a');
+    FlightStore store;
+    decodeMessage(kTimeUs, statusText(MAV_SEVERITY_ERROR, firstPart.c_str(), 7, 0), store);
+    decodeMessage(kTimeUs + 1, statusText(MAV_SEVERITY_ERROR, "end", 7, 1), store);
+    decodeMessage(kTimeUs + 2, statusText(MAV_SEVERITY_ERROR, "next", 8, 0), store);
+    const auto &samples = store.vehicle(kVehicleId).messages.samples();
+    QCOMPARE(samples.size(), 2u);
+    QCOMPARE(samples[0].text, firstPart + "end");
+    QCOMPARE(samples[1].text, std::string("next"));
 }
 
 void TestMessageDecoder::everyAutopilotPacketIsCounted()

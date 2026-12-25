@@ -22,6 +22,7 @@ endif()
 
 add_subdirectory(third_party)
 add_subdirectory(src/core)
+add_subdirectory(src/analysis)
 add_subdirectory(src/mavlink)
 add_subdirectory(src/sources)
 add_subdirectory(src/models)
