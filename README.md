@@ -62,4 +62,5 @@ GNU General Public License as published by the Free Software Foundation, either 
 License, or (at your option) any later version. It comes with no warranty. See [LICENSE](LICENSE).
 
 The application uses [Qt](https://www.qt.io) under the LGPLv3, linked dynamically.
+It includes generated [MAVLink](https://mavlink.io) headers under the [MIT license](third_party/mavlink/LICENSE).
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
