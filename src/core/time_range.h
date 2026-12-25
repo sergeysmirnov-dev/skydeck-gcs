@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace skydeck {
+namespace groundseen {
 
 // Closed time interval [startUs, endUs] in Unix microseconds.
 // Every data source (telemetry, events, later video) reports its extent this way,
@@ -26,4 +26,4 @@ struct TimeRange {
 // Smallest range that covers both arguments, including any gap between them.
 [[nodiscard]] TimeRange united(const TimeRange &a, const TimeRange &b);
 
-} // namespace skydeck
+} // namespace groundseen

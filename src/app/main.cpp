@@ -9,14 +9,14 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("SkyDeck GCS"));
-    QCoreApplication::setApplicationVersion(QStringLiteral(SKYDECK_VERSION));
+    QCoreApplication::setApplicationName(QStringLiteral("GroundSeen"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(GROUNDSEEN_VERSION));
 
     QQmlApplicationEngine engine;
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
-    engine.loadFromModule("SkyDeck", "Main");
+    engine.loadFromModule("GroundSeen", "Main");
 
     return app.exec();
 }

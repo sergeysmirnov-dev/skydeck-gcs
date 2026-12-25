@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace skydeck {
+namespace groundseen {
 
 std::int64_t durationUs(const TimeRange &range)
 {
@@ -27,4 +27,4 @@ TimeRange united(const TimeRange &a, const TimeRange &b)
     return {std::min(a.startUs, b.startUs), std::max(a.endUs, b.endUs)};
 }
 
-} // namespace skydeck
+} // namespace groundseen

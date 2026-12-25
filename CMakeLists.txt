@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(skydeck-gcs VERSION 0.1.0 LANGUAGES CXX)
+project(groundseen VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,11 +13,11 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Location Positioning Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # Link to this target to compile our own code with warnings enabled.
-add_library(skydeck_warnings INTERFACE)
+add_library(groundseen_warnings INTERFACE)
 if(MSVC)
-    target_compile_options(skydeck_warnings INTERFACE /W4 /permissive-)
+    target_compile_options(groundseen_warnings INTERFACE /W4 /permissive-)
 else()
-    target_compile_options(skydeck_warnings INTERFACE -Wall -Wextra -Wpedantic)
+    target_compile_options(groundseen_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
 add_subdirectory(src/core)

@@ -15,7 +15,7 @@ MapView {
         // The tile server requires a user agent that identifies the application.
         PluginParameter {
             name: "osm.useragent"
-            value: "SkyDeckGCS/" + Application.version
+            value: "GroundSeen/" + Application.version
         }
         PluginParameter {
             name: "osm.mapping.custom.host"

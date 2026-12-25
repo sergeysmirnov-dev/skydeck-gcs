@@ -5,7 +5,7 @@
 
 #include <QTest>
 
-using namespace skydeck;
+using namespace groundseen;
 
 class TestTimeRange : public QObject
 {

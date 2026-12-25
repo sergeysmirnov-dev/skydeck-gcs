@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Sergey Smirnov
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-function(skydeck_add_test name)
+function(groundseen_add_test name)
     qt_add_executable(${name} ${name}.cpp)
-    target_link_libraries(${name} PRIVATE Qt6::Test skydeck_core skydeck_warnings)
+    target_link_libraries(${name} PRIVATE Qt6::Test groundseen_core groundseen_warnings)
     add_test(NAME ${name} COMMAND ${name})
     if(WIN32)
         # Let ctest find the Qt DLLs without changing the system PATH.
@@ -12,4 +12,4 @@ function(skydeck_add_test name)
     endif()
 endfunction()
 
-skydeck_add_test(tst_time_range)
+groundseen_add_test(tst_time_range)
