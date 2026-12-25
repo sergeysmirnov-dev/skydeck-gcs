@@ -1,7 +1,8 @@
 # Architecture
 
 This document describes the intended design. **Implemented so far:** the application window,
-the map and `TimeRange` in `src/core`. Everything else below is planned.
+the review screen with an invented flight, `TimeRange` in `src/core` and the log reader in
+`src/sources`, which is not connected to the screen yet. Everything else below is planned.
 
 ## Goals
 
@@ -119,6 +120,8 @@ text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m"
 ## Errors
 
 Damaged packets are skipped and counted, then reading continues with the next valid packet.
+The packet checksum does not cover the time in a log file, so a single timestamp that contradicts its
+neighbours is replaced with the previous one and counted.
 The interface shows how much was skipped. A gap in the data is itself an event.
 
 ## Testing

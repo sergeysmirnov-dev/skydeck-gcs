@@ -20,7 +20,9 @@ else()
     target_compile_options(groundseen_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
+add_subdirectory(third_party)
 add_subdirectory(src/core)
+add_subdirectory(src/sources)
 add_subdirectory(qml)
 add_subdirectory(src/app)
 
