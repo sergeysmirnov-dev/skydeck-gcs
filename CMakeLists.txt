@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Location Positioning Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Location Positioning Qml Quick QuickTest Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # Link to this target to compile our own code with warnings enabled.
@@ -24,6 +24,7 @@ add_subdirectory(third_party)
 add_subdirectory(src/core)
 add_subdirectory(src/mavlink)
 add_subdirectory(src/sources)
+add_subdirectory(src/models)
 add_subdirectory(qml)
 add_subdirectory(src/app)
 

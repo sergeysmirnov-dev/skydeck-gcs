@@ -13,11 +13,12 @@ qt_add_qml_module(groundseen_ui
         FlightMap.qml
         LineChart.qml
         Main.qml
-        MockFlight.qml
         ReadoutBar.qml
         ReviewScreen.qml
         Theme.qml
         Timeline.qml
         TopBar.qml
+    DEPENDENCIES
+        TARGET groundseen_models
 )
 target_link_libraries(groundseen_ui PRIVATE Qt6::Quick Qt6::Location Qt6::Positioning)

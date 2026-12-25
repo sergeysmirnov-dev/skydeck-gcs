@@ -27,6 +27,11 @@ MapView {
         map.center = coordinate
     }
 
+    function showTrack() {
+        if (track.length > 1)
+            map.fitViewportToGeoShape(trackLine.geoShape, 60)
+    }
+
     map.plugin: Plugin {
         name: "osm"
 
@@ -109,6 +114,7 @@ MapView {
 
         // The map rotates a source item around its corner, so the arrow needs a parent.
         sourceItem: Item {
+            objectName: "vehicleArrow"
             width: 30
             height: 30
 

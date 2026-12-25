@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 Sergey Smirnov
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "models/chart_data.h"
+#include "core/vehicle_state.h"
+#include "models/flight_loader.h"
+
+#include <QGeoCoordinate>
+#include <QObject>
+#include <QUrl>
+#include <QtQml/qqmlregistration.h>
+
+// A recorded flight for QML: the whole flight as track and charts, and the state
+// of the drone at the time cursor. Unknown numbers are NaN, an unknown count is -1.
+class FlightReplay : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
+    Q_PROPERTY(QString errorText READ errorText NOTIFY loadingChanged)
+
+    Q_PROPERTY(bool loaded READ isLoaded NOTIFY flightChanged)
+    Q_PROPERTY(QString title READ title NOTIFY flightChanged)
+    Q_PROPERTY(double durationS READ durationS NOTIFY flightChanged)
+    Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY flightChanged)
+    Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY flightChanged)
+    Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY flightChanged)
+    Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY flightChanged)
+    Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY flightChanged)
+
+    Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
+    Q_PROPERTY(double playbackSpeed READ playbackSpeed WRITE setPlaybackSpeed NOTIFY playbackSpeedChanged)
+
+    Q_PROPERTY(double positionS READ positionS NOTIFY positionChanged)
+    Q_PROPERTY(QGeoCoordinate coordinate READ coordinate NOTIFY positionChanged)
+    Q_PROPERTY(double headingDeg READ headingDeg NOTIFY positionChanged)
+    Q_PROPERTY(double altitudeM READ altitudeM NOTIFY positionChanged)
+    Q_PROPERTY(double speedMps READ speedMps NOTIFY positionChanged)
+    Q_PROPERTY(double batteryPercent READ batteryPercent NOTIFY positionChanged)
+    Q_PROPERTY(bool gpsLost READ isGpsLost NOTIFY positionChanged)
+    Q_PROPERTY(int satellites READ satellites NOTIFY positionChanged)
+    Q_PROPERTY(bool linkLost READ isLinkLost NOTIFY positionChanged)
+    Q_PROPERTY(QString mode READ mode NOTIFY positionChanged)
+
+public:
+    explicit FlightReplay(QObject *parent = nullptr);
+
+    // Reads the file in the background. A flight that is already open stays until
+    // the new one has been read successfully.
+    Q_INVOKABLE void open(const QUrl &file);
+    Q_INVOKABLE void clearError();
+    Q_INVOKABLE void seek(double timeS);
+    Q_INVOKABLE void togglePlaying();
+    // Moves the time cursor while playing. The screen calls it for every frame.
+    Q_INVOKABLE void advance(double elapsedS);
+
+    bool isLoading() const { return m_loading; }
+    QString errorText() const { return m_errorText; }
+
+    bool isLoaded() const { return m_vehicle != nullptr; }
+    QString title() const { return m_title; }
+    double durationS() const;
+    double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
+    QList<QGeoCoordinate> track() const { return m_track; }
+    ChartData altitudeChart() const { return m_altitudeChart; }
+    ChartData speedChart() const { return m_speedChart; }
+    ChartData batteryChart() const { return m_batteryChart; }
+
+    bool isPlaying() const { return m_playing; }
+    double playbackSpeed() const { return m_playbackSpeed; }
+    void setPlaybackSpeed(double speed);
+
+    double positionS() const;
+    QGeoCoordinate coordinate() const;
+    double headingDeg() const;
+    double altitudeM() const;
+    double speedMps() const;
+    double batteryPercent() const;
+    bool isGpsLost() const;
+    int satellites() const;
+    bool isLinkLost() const { return m_state.linkLost; }
+    QString mode() const;
+
+signals:
+    void loadingChanged();
+    void flightChanged();
+    void playingChanged();
+    void playbackSpeedChanged();
+    void positionChanged();
+
+private:
+    void finishLoading(LoadedFlight flight);
+    void setPlaying(bool playing);
+    void moveTo(std::int64_t timestampUs);
+
+    LoadedFlight m_flight;
+    const groundseen::VehicleData *m_vehicle = nullptr; // points into m_flight
+    groundseen::TimeRange m_range;
+    QString m_title;
+    QList<QGeoCoordinate> m_track;
+    ChartData m_altitudeChart;
+    ChartData m_speedChart;
+    ChartData m_batteryChart;
+
+    std::int64_t m_positionUs = 0;
+    groundseen::VehicleState m_state;
+    bool m_playing = false;
+    double m_playbackSpeed = 1;
+
+    bool m_loading = false;
+    QString m_errorText;
+    int m_lastRequest = 0;
+};

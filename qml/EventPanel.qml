@@ -10,7 +10,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    required property MockFlight flight
+    required property var events
 
     signal eventSelected(int index)
 
@@ -34,8 +34,18 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            model: root.flight.events
+            model: root.events
             currentIndex: -1
+
+            Label {
+                visible: list.count === 0
+                width: parent.width
+                padding: Theme.spacing
+                topPadding: 0
+                text: qsTr("Event detection is not implemented yet.")
+                color: Theme.textMuted
+                wrapMode: Text.Wrap
+            }
 
             delegate: ItemDelegate {
                 id: row

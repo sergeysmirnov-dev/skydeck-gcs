@@ -4,11 +4,15 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import GroundSeen.Models
 
 Rectangle {
     id: root
 
-    required property MockFlight flight
+    required property FlightReplay flight
+    required property int warningCount
+
+    signal openRequested()
 
     color: Theme.panel
     implicitHeight: 52
@@ -20,41 +24,41 @@ Rectangle {
         spacing: Theme.spacing * 2
 
         Label {
-            text: root.flight.title
+            text: root.flight.loaded ? root.flight.title : Application.name
             font.pixelSize: Theme.fontLarge
         }
         Label {
+            visible: root.flight.loaded
             text: qsTr("Duration %1").arg(Theme.clock(root.flight.durationS))
             color: Theme.textMuted
         }
         RowLayout {
-            visible: root.flight.warningCount > 0
+            visible: root.warningCount > 0
             spacing: 6
 
             EventIcon {}
             Label {
-                text: root.flight.warningCount === 1 ? qsTr("1 warning")
-                                                     : qsTr("%1 warnings").arg(root.flight.warningCount)
+                text: root.warningCount === 1 ? qsTr("1 warning")
+                                                     : qsTr("%1 warnings").arg(root.warningCount)
                 color: Theme.warning
             }
         }
         Label {
-            text: qsTr("Demo data")
-            color: Theme.textMuted
-            leftPadding: 8
-            rightPadding: 8
-            topPadding: 3
-            bottomPadding: 3
-            background: Rectangle {
-                color: "transparent"
-                border.color: Theme.border
-                radius: 4
-            }
+            // Below 1 KB the number would round to zero.
+            visible: root.flight.skippedBytes > 0
+            text: qsTr("Damaged data skipped: %1 KB").arg(Math.ceil(root.flight.skippedBytes / 1024))
+            color: Theme.warning
         }
         Item {
             Layout.fillWidth: true
         }
         Button {
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Open log…")
+            onClicked: root.openRequested()
+        }
+        Button {
+            focusPolicy: Qt.TabFocus
             text: qsTr("PDF report")
             // Enabled when reports are implemented.
             enabled: false

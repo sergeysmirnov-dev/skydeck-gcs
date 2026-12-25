@@ -3,14 +3,14 @@
 
 import QtQuick
 import QtQuick.Shapes
+import GroundSeen.Models
 
-// Draws evenly spaced samples across the full width.
+// Draws a curve so that the whole flight takes the full width.
 Item {
     id: root
 
-    required property var values
-    property real minimum: 0
-    property real maximum: 100
+    required property chartData chartData
+    required property real durationS
     property color color: Theme.accent
 
     Shape {
@@ -23,9 +23,10 @@ Item {
             fillColor: "transparent"
 
             PathPolyline {
-                path: root.values.map((value, i) => Qt.point(
-                    i * root.width / (root.values.length - 1),
-                    root.height * (1 - (value - root.minimum) / (root.maximum - root.minimum))))
+                path: root.durationS <= 0 ? [] : root.chartData.points.map(point => Qt.point(
+                    point.x / root.durationS * root.width,
+                    root.height * (root.chartData.maximum - point.y)
+                        / (root.chartData.maximum - root.chartData.minimum)))
             }
         }
     }

@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import GroundSeen.Models
 
 Window {
     id: root
+
+    property url initialFile
 
     width: 1280
     height: 800
@@ -29,12 +32,17 @@ Window {
         highlightedText: Theme.background
     }
 
-    MockFlight {
-        id: mockFlight
+    FlightReplay {
+        id: replay
     }
 
     ReviewScreen {
         anchors.fill: parent
-        flight: mockFlight
+        flight: replay
+    }
+
+    Component.onCompleted: {
+        if (initialFile.toString() !== "")
+            replay.open(initialFile)
     }
 }

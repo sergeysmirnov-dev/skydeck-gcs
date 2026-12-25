@@ -6,15 +6,20 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import GroundSeen.Models
 
 // Vehicle state at the time cursor.
 Rectangle {
     id: root
 
-    required property MockFlight flight
+    required property FlightReplay flight
 
     color: Theme.panel
     implicitHeight: 60
+
+    function known(value: real, text: string): string {
+        return isNaN(value) ? "–" : text
+    }
 
     component Readout: ColumnLayout {
         id: readout
@@ -54,29 +59,31 @@ Rectangle {
 
         Readout {
             name: qsTr("Altitude")
-            value: qsTr("%1 m").arg(root.flight.altitudeM.toFixed(0))
+            value: root.known(root.flight.altitudeM, qsTr("%1 m").arg(root.flight.altitudeM.toFixed(0)))
         }
         Readout {
             name: qsTr("Speed")
-            value: qsTr("%1 m/s").arg(root.flight.speedMps.toFixed(1))
+            value: root.known(root.flight.speedMps, qsTr("%1 m/s").arg(root.flight.speedMps.toFixed(1)))
         }
         Readout {
             name: qsTr("Battery")
-            value: qsTr("%1%").arg(root.flight.batteryPercent.toFixed(0))
+            value: root.known(root.flight.batteryPercent, qsTr("%1%").arg(root.flight.batteryPercent.toFixed(0)))
             warning: root.flight.batteryPercent < 20
         }
         Readout {
             name: qsTr("GPS")
-            value: root.flight.gpsLost ? qsTr("Lost") : qsTr("%1 sat").arg(root.flight.satellites)
+            value: root.flight.gpsLost ? qsTr("Lost")
+                 : root.flight.satellites < 0 ? "–" : qsTr("%1 sat").arg(root.flight.satellites)
             warning: root.flight.gpsLost
         }
         Readout {
             name: qsTr("Link")
-            value: qsTr("%1%").arg(root.flight.linkPercent)
+            value: root.flight.mode === "" ? "–" : root.flight.linkLost ? qsTr("Lost") : qsTr("OK")
+            warning: root.flight.linkLost
         }
         Readout {
             name: qsTr("Mode")
-            value: root.flight.mode
+            value: root.flight.mode === "" ? "–" : root.flight.mode
         }
     }
 }
