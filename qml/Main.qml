@@ -4,14 +4,37 @@
 import QtQuick
 
 Window {
+    id: root
+
     width: 1280
     height: 800
-    minimumWidth: 800
-    minimumHeight: 500
+    minimumWidth: 960
+    minimumHeight: 600
     visible: true
     title: Application.name
+    color: Theme.border
 
-    FlightMap {
+    palette {
+        window: Theme.panel
+        windowText: Theme.text
+        base: Theme.panel
+        text: Theme.text
+        button: Theme.panelRaised
+        buttonText: Theme.text
+        light: Theme.panelRaised
+        midlight: Theme.border
+        mid: Theme.border
+        dark: Theme.text
+        highlight: Theme.accent
+        highlightedText: Theme.background
+    }
+
+    MockFlight {
+        id: mockFlight
+    }
+
+    ReviewScreen {
         anchors.fill: parent
+        flight: mockFlight
     }
 }

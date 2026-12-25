@@ -4,8 +4,8 @@ A desktop ground control station for civil drones. It is designed to plan and fl
 what the drone filmed, in how much detail, and what it missed.
 Intended for civil surveys, site inspection and search for missing people.
 
-**Status: early development.** The application currently opens a window with an OpenStreetMap map.
-Replay of recorded flights comes next.
+**Status: early development.** The application currently shows the review screen with an
+invented flight. Reading recorded flights comes next.
 
 > Demo project, civil use only. Not tested with a real aircraft.
 > If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.
