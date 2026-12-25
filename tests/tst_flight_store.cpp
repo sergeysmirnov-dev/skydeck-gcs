@@ -18,7 +18,7 @@ private slots:
     void mainVehicleHasMostPositions();
     void stateHasNoValuesBeforeFirstSample();
     void stateKeepsLastKnownValue();
-    void linkIsLostWithoutHeartbeats();
+    void linkIsLostWithoutPackets();
 };
 
 void TestFlightStore::latestSampleIsAtOrBeforeTheMoment()
@@ -80,11 +80,11 @@ void TestFlightStore::stateKeepsLastKnownValue()
     QCOMPARE(stateAt(vehicle, 900).motion->altitudeAboveHomeM, 50.0);
 }
 
-void TestFlightStore::linkIsLostWithoutHeartbeats()
+void TestFlightStore::linkIsLostWithoutPackets()
 {
     VehicleData vehicle;
-    vehicle.heartbeats.append({.timestampUs = 1'000'000});
-    vehicle.heartbeats.append({.timestampUs = 11'000'000});
+    vehicle.packets.append({.timestampUs = 1'000'000});
+    vehicle.packets.append({.timestampUs = 11'000'000});
     QVERIFY(!stateAt(vehicle, 4'000'000).linkLost);
     QVERIFY(stateAt(vehicle, 4'000'001).linkLost);
     QVERIFY(!stateAt(vehicle, 11'000'000).linkLost);

@@ -20,7 +20,11 @@ struct ChartPoint {
 [[nodiscard]] std::vector<ChartPoint> thinnedOut(const std::vector<ChartPoint> &points,
                                                  std::size_t intervalCount);
 
-// Smallest of 1, 2, 5, 10, 20, 50... that is not less than the value.
+// Smallest round number that is not less than the value: 1, 1.5, 2, 3, 5, 7.5, 10, 15...
 [[nodiscard]] double roundAxisMaximum(double value);
+
+// Distance between time marks: a round number of seconds, minutes or hours that
+// gives at most maxCount marks after the first one.
+[[nodiscard]] double timeMarkStepS(double durationS, int maxCount);
 
 } // namespace groundseen

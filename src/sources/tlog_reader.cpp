@@ -147,6 +147,7 @@ TlogStats readTlog(std::span<const std::uint8_t> data, const TlogMessageHandler 
             inSync = true;
         } else if (frame.result == FrameResult::Unknown && inSync
                    && isRecordBoundary(data, nextOffset)) {
+            filter.push(readTimestampUs(record), message);
             ++stats.unknownMessageCount;
             offset = nextOffset;
         } else {

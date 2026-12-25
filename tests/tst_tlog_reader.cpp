@@ -227,8 +227,9 @@ void TestTlogReader::unknownMessageIsCounted()
     appendRecord(log, kStartUs + kSecondUs, unknown);
     appendRecord(log, kStartUs + 2 * kSecondUs);
 
-    const auto stats = read(log).stats;
-    QCOMPARE(stats.messageCount, 2u);
+    const auto [stats, messages] = read(log);
+    QCOMPARE(stats.messageCount, 3u);
+    QCOMPARE(messages[1].messageId, 0xEEEEEEu);
     QCOMPARE(stats.unknownMessageCount, 1u);
     QCOMPARE(stats.skippedByteCount, 0u);
 }
@@ -282,7 +283,7 @@ void TestTlogReader::readsSurveyFlight()
     QVERIFY(!log.empty());
 
     const auto [stats, messages] = read(log);
-    QCOMPARE(stats.messageCount, 14'475u);
+    QCOMPARE(stats.messageCount, 14'355u);
     QCOMPARE(stats.unknownMessageCount, 0u);
     QCOMPARE(stats.skippedByteCount, 0u);
     QCOMPARE(stats.repairedTimestampCount, 0u);

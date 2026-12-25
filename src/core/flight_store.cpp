@@ -21,6 +21,7 @@ std::optional<TimeRange> VehicleData::timeRange() const
     include(batteries);
     include(gps);
     include(heartbeats);
+    include(packets);
     return range;
 }
 

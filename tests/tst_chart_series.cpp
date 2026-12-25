@@ -18,6 +18,7 @@ private slots:
     void thinningKeepsPeaksAndEnds();
     void samplesAtTheSameMomentAreHandled();
     void axisMaximumIsRound();
+    void timeMarksAreRoundAndNotTooMany();
 };
 
 void TestChartSeries::shortSeriesIsUnchanged()
@@ -57,8 +58,18 @@ void TestChartSeries::axisMaximumIsRound()
     QCOMPARE(roundAxisMaximum(-5), 1.0);
     QCOMPARE(roundAxisMaximum(4.2), 5.0);
     QCOMPARE(roundAxisMaximum(100), 100.0);
-    QCOMPARE(roundAxisMaximum(125), 200.0);
-    QCOMPARE(roundAxisMaximum(700), 1000.0);
+    QCOMPARE(roundAxisMaximum(125), 150.0);
+    QCOMPARE(roundAxisMaximum(700), 750.0);
+    QCOMPARE(roundAxisMaximum(800), 1000.0);
+}
+
+void TestChartSeries::timeMarksAreRoundAndNotTooMany()
+{
+    QCOMPARE(timeMarkStepS(8, 10), 1.0);
+    QCOMPARE(timeMarkStepS(1'122, 10), 120.0);
+    QCOMPARE(timeMarkStepS(1'200, 10), 120.0);
+    QCOMPARE(timeMarkStepS(12'000, 10), 1'800.0);
+    QCOMPARE(timeMarkStepS(100'000, 10), 10'800.0);
 }
 
 QTEST_GUILESS_MAIN(TestChartSeries)

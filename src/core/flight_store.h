@@ -46,11 +46,17 @@ struct GpsSample {
     std::optional<int> satelliteCount;
 };
 
-// Sent once a second while the link works.
+// Sent once a second.
 struct HeartbeatSample {
     std::int64_t timestampUs = 0;
     std::string modeName;
     bool armed = false;
+};
+
+// Every packet from the autopilot, including types we do not read.
+struct PacketSample {
+    std::int64_t timestampUs = 0;
+    std::uint8_t sequence = 0; // grows by one with every packet sent
 };
 
 struct VehicleData {
@@ -60,6 +66,7 @@ struct VehicleData {
     TimeSeries<BatterySample> batteries;
     TimeSeries<GpsSample> gps;
     TimeSeries<HeartbeatSample> heartbeats;
+    TimeSeries<PacketSample> packets;
 
     // Empty when the vehicle sent nothing we understand.
     [[nodiscard]] std::optional<TimeRange> timeRange() const;

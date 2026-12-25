@@ -73,6 +73,7 @@ private slots:
     void brokenAttitudeIsIgnored();
     void unknownBatteryValuesStayEmpty();
     void gpsNeeds3dFix();
+    void everyAutopilotPacketIsCounted();
     void otherDevicesAreIgnored();
     void modeNameDependsOnVehicleType();
 };
@@ -161,6 +162,18 @@ void TestMessageDecoder::gpsNeeds3dFix()
     QCOMPARE(samples.at(0).satelliteCount.value(), 14);
     QVERIFY(!samples.at(1).hasFix);
     QVERIFY(!samples.at(1).satelliteCount);
+}
+
+void TestMessageDecoder::everyAutopilotPacketIsCounted()
+{
+    FlightStore store;
+    mavlink_message_t message = heartbeat(kVehicleId, MAV_COMP_ID_AUTOPILOT1);
+    message.msgid = 0xEEEEEE; // a type we do not know
+    message.seq = 77;
+    decodeMessage(kTimeUs, message, store);
+    const auto &packets = store.vehicle(kVehicleId).packets.samples();
+    QCOMPARE(packets.size(), 1u);
+    QCOMPARE(int(packets[0].sequence), 77);
 }
 
 void TestMessageDecoder::otherDevicesAreIgnored()

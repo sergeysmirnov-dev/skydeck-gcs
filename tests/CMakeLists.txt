@@ -16,6 +16,7 @@ endfunction()
 
 groundseen_add_test(tst_time_range groundseen_core)
 groundseen_add_test(tst_flight_store groundseen_core)
+groundseen_add_test(tst_link_quality groundseen_core)
 groundseen_add_test(tst_chart_series groundseen_core)
 groundseen_add_test(tst_message_decoder groundseen_mavlink)
 

@@ -6,6 +6,7 @@
 #include "core/flight_store.h"
 
 #include <cstdint>
+#include <optional>
 
 namespace groundseen {
 
@@ -17,6 +18,7 @@ struct VehicleState {
     const BatterySample *battery = nullptr;
     const GpsSample *gps = nullptr;
     const HeartbeatSample *heartbeat = nullptr;
+    std::optional<double> linkQualityPercent;
     bool linkLost = false;
 };
 

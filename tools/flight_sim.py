@@ -40,6 +40,7 @@ WAYPOINTS = [
 # Planted problems, seconds from the start: first moment included, last one excluded.
 GPS_LOST_S = (252, 258)
 LINK_LOST_S = (700, 710)
+LINK_WEAK_S = (820, 850)  # every third packet is lost
 MODES = [(0, mavlink.COPTER_MODE_GUIDED), (45, mavlink.COPTER_MODE_AUTO), (936, mavlink.COPTER_MODE_RTL)]
 STATUS_TEXTS = {
     254: (mavlink.MAV_SEVERITY_CRITICAL, b"EKF variance"),
@@ -143,6 +144,7 @@ def write_tlog(path):
     station = mavlink.MAVLink(None, srcSystem=255, srcComponent=mavlink.MAV_COMP_ID_MISSIONPLANNER)
 
     count = 0
+    sent = 0
     with open(path, "wb") as log:
         for step in range(int(DURATION_S / STEP_S) + 1):
             time_s = step * STEP_S
@@ -153,8 +155,10 @@ def write_tlog(path):
                 packets.append(encode(station, heartbeat))
             for message in vehicle_messages(time_s):
                 packet = encode(vehicle, message)
+                sent += 1
+                lost = is_within(LINK_LOST_S, time_s) or (is_within(LINK_WEAK_S, time_s) and sent % 3 == 0)
                 # Lost packets still use up sequence numbers.
-                if not is_within(LINK_LOST_S, time_s):
+                if not lost:
                     packets.append(packet)
             for i, packet in enumerate(packets):
                 # Each packet is preceded by its receive time: Unix microseconds, big-endian.

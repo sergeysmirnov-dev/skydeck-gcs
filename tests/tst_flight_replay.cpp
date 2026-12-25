@@ -65,7 +65,7 @@ void TestFlightReplay::opensSurveyFlight()
     // The short climb to 125 m must survive the reduction of points.
     const auto points = replay.altitudeChart().points;
     QVERIFY(std::ranges::any_of(points, [](const QPointF &point) { return point.y() > 124.5; }));
-    QCOMPARE(replay.altitudeChart().maximum, 200.0);
+    QCOMPARE(replay.altitudeChart().maximum, 150.0);
     QCOMPARE(replay.batteryChart().maximum, 100.0);
 }
 

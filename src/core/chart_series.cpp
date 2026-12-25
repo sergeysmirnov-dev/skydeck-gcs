@@ -45,11 +45,20 @@ double roundAxisMaximum(double value)
     if (value <= 1)
         return 1;
     const double power = std::pow(10, std::floor(std::log10(value)));
-    for (const double step : {1.0, 2.0, 5.0}) {
+    for (const double step : {1.0, 1.5, 2.0, 3.0, 5.0, 7.5}) {
         if (value <= step * power)
             return step * power;
     }
     return 10 * power;
+}
+
+double timeMarkStepS(double durationS, int maxCount)
+{
+    for (const double stepS : {1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1'800}) {
+        if (durationS <= stepS * maxCount)
+            return stepS;
+    }
+    return 3'600 * std::ceil(durationS / 3'600 / maxCount);
 }
 
 } // namespace groundseen

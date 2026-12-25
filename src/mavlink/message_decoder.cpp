@@ -98,22 +98,24 @@ void decodeMessage(std::int64_t timestampUs, const mavlink_message_t &message, F
     if (message.compid != MAV_COMP_ID_AUTOPILOT1)
         return;
 
-    // The store gets a vehicle only when there is something to put into it.
+    VehicleData &vehicle = store.vehicle(message.sysid);
+    vehicle.packets.append({.timestampUs = timestampUs, .sequence = message.seq});
+
     switch (message.msgid) {
     case MAVLINK_MSG_ID_HEARTBEAT:
-        decodeHeartbeat(timestampUs, message, store.vehicle(message.sysid));
+        decodeHeartbeat(timestampUs, message, vehicle);
         break;
     case MAVLINK_MSG_ID_GLOBAL_POSITION_INT:
-        decodePosition(timestampUs, message, store.vehicle(message.sysid));
+        decodePosition(timestampUs, message, vehicle);
         break;
     case MAVLINK_MSG_ID_ATTITUDE:
-        decodeAttitude(timestampUs, message, store.vehicle(message.sysid));
+        decodeAttitude(timestampUs, message, vehicle);
         break;
     case MAVLINK_MSG_ID_SYS_STATUS:
-        decodeBattery(timestampUs, message, store.vehicle(message.sysid));
+        decodeBattery(timestampUs, message, vehicle);
         break;
     case MAVLINK_MSG_ID_GPS_RAW_INT:
-        decodeGps(timestampUs, message, store.vehicle(message.sysid));
+        decodeGps(timestampUs, message, vehicle);
         break;
     default:
         break;

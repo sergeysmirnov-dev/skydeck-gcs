@@ -3,14 +3,9 @@
 
 #include "core/vehicle_state.h"
 
+#include "core/link_quality.h"
+
 namespace groundseen {
-
-namespace {
-
-// Heartbeats come once a second. One or two may get lost on a working link.
-constexpr std::int64_t kLinkTimeoutUs = 3'000'000;
-
-} // namespace
 
 VehicleState stateAt(const VehicleData &vehicle, std::int64_t timestampUs)
 {
@@ -21,8 +16,9 @@ VehicleState stateAt(const VehicleData &vehicle, std::int64_t timestampUs)
     state.battery = vehicle.batteries.latestAt(timestampUs);
     state.gps = vehicle.gps.latestAt(timestampUs);
     state.heartbeat = vehicle.heartbeats.latestAt(timestampUs);
-    state.linkLost =
-        state.heartbeat && timestampUs - state.heartbeat->timestampUs > kLinkTimeoutUs;
+    state.linkQualityPercent = linkQualityPercent(vehicle, timestampUs);
+    const PacketSample *packet = vehicle.packets.latestAt(timestampUs);
+    state.linkLost = packet && timestampUs - packet->timestampUs > kLinkTimeoutUs;
     return state;
 }
 
