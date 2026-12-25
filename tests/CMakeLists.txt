@@ -25,15 +25,16 @@ groundseen_add_test(tst_message_decoder groundseen_mavlink)
 groundseen_add_test(tst_tlog_reader groundseen_sources)
 groundseen_add_test(tst_event_text groundseen_models)
 groundseen_add_test(tst_flight_replay groundseen_models)
+groundseen_add_test(tst_flight_report groundseen_models)
 groundseen_add_test(tst_review_screen
     Qt6::QuickTest groundseen_modelsplugin groundseen_uiplugin)
 target_compile_definitions(tst_review_screen PRIVATE
     QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
 # A real window could lose keyboard focus to another program during the test.
-set_property(TEST tst_review_screen APPEND PROPERTY
+set_property(TEST tst_review_screen tst_flight_report APPEND PROPERTY
     ENVIRONMENT_MODIFICATION "QT_QPA_PLATFORM=set:offscreen")
 
-foreach(name tst_tlog_reader tst_flight_replay)
+foreach(name tst_tlog_reader tst_flight_replay tst_flight_report)
     target_compile_definitions(${name} PRIVATE
         GROUNDSEEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 endforeach()

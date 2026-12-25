@@ -4,9 +4,20 @@ A desktop ground control station for civil drones. It is designed to plan and fl
 what the drone filmed, in how much detail, and what it missed.
 Intended for civil surveys, site inspection and search for missing people.
 
-**Status: early development.** The application opens a MAVLink telemetry log (`.tlog`) and
-replays it: track and drone on the map, readings, flight modes,
-link quality and charts on a shared timeline. Finding flight events comes next.
+**Status: early development.** The application opens a MAVLink telemetry log (`.tlog`),
+replays it on a map with readings and charts, lists what went wrong and saves a PDF report.
+The coverage check comes next.
+
+![Review screen: events on the left, the track on the map, a timeline with charts](docs/images/review.png)
+
+## What works now
+
+- **Replay:** exact seeking, playback up to 20x, damaged logs are read as far as possible.
+- **Events in plain words:** low battery, GPS loss, link loss, autopilot errors, mode changes, height above a limit.
+  Each one says what was measured, for example "Position jumped 18 m when it returned".
+- **Readings and charts** at the selected moment, with link quality calculated from lost packets.
+- **Autopilot messages** that follow the time cursor.
+- **PDF report** with a summary, the track, the height chart and the events.
 
 > Demo project, civil use only. Not tested with a real aircraft.
 > If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.

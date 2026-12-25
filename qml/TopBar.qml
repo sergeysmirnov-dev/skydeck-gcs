@@ -13,6 +13,7 @@ Rectangle {
 
     signal openRequested()
     signal limitsRequested()
+    signal reportRequested()
 
     color: Theme.panel
     implicitHeight: 52
@@ -65,10 +66,10 @@ Rectangle {
         }
         Button {
             focusPolicy: Qt.TabFocus
-            text: qsTr("PDF report")
-            // Enabled when reports are implemented.
-            enabled: false
-            opacity: 0.5
+            text: qsTr("PDF report…")
+            enabled: root.flight.loaded
+            opacity: enabled ? 1 : 0.5
+            onClicked: root.reportRequested()
         }
     }
 }

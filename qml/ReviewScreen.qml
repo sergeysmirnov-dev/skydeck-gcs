@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import QtCore
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
@@ -39,6 +40,20 @@ FocusScope {
         onAccepted: root.flight.open(selectedFile)
     }
 
+    FileDialog {
+        id: reportDialog
+
+        title: qsTr("Save report")
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
+        defaultSuffix: "pdf"
+        nameFilters: [qsTr("PDF documents (*.pdf)")]
+        onAccepted: {
+            if (root.flight.saveReport(selectedFile))
+                Qt.openUrlExternally(selectedFile)
+        }
+    }
+
     LimitsDialog {
         id: limitsDialog
 
@@ -68,6 +83,10 @@ FocusScope {
             Layout.fillWidth: true
             onOpenRequested: openDialog.open()
             onLimitsRequested: limitsDialog.open()
+            onReportRequested: {
+                reportDialog.selectedFile = reportDialog.currentFolder + "/" + root.flight.reportName()
+                reportDialog.open()
+            }
         }
         RowLayout {
             spacing: 1

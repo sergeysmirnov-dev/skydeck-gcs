@@ -9,6 +9,7 @@
 #include "models/flight_loader.h"
 #include "models/timeline_items.h"
 
+#include <QDateTime>
 #include <QGeoCoordinate>
 #include <QObject>
 #include <QUrl>
@@ -74,6 +75,11 @@ public:
     // Moves the time cursor while playing. The screen calls it for every frame.
     Q_INVOKABLE void advance(double elapsedS);
 
+    // Writes a PDF. On failure returns false and sets errorText.
+    Q_INVOKABLE bool saveReport(const QUrl &file);
+    // File name to suggest for the report.
+    Q_INVOKABLE QString reportName() const;
+
     // Values at any moment, for reading a chart. NaN while the link is lost
     // and when the moment itself is NaN.
     Q_INVOKABLE double altitudeAt(double timeS) const;
@@ -133,14 +139,16 @@ signals:
     void positionChanged();
 
 private:
-    void finishLoading(LoadedFlight flight);
+    void finishLoading(LoadedFlight flight, const QString &logName);
     void findEvents();
+    QDateTime startTime() const;
     void setPlaying(bool playing);
     std::int64_t timestampAt(double timeS) const;
     groundseen::VehicleState receivedStateAt(double timeS) const;
     void moveTo(std::int64_t timestampUs);
 
     LoadedFlight m_flight;
+    QString m_logName;
     const groundseen::VehicleData *m_vehicle = nullptr; // points into m_flight
     groundseen::TimeRange m_range;
     QString m_title;

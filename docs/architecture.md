@@ -1,8 +1,8 @@
 # Architecture
 
 This document describes the intended design. **Implemented so far:** the application window,
-replay of a log file from reading to the screen (`src/sources`, `src/mavlink`, `src/core`, `src/models`,
-`qml`). The map is still part of `qml`. Everything else below is planned.
+flight review without coverage and video: `src/sources`, `src/mavlink`, `src/core`, `src/analysis`,
+`src/models` and `qml`. The map is still part of `qml`. Everything else below is planned.
 
 ## Goals
 
@@ -77,8 +77,8 @@ Adding this later would affect every layer.
 Interfaces exist only where several implementations are certain:
 
 - **Telemetry source:** log file, then UDP.
-- **Analysis rule:** one class per kind of event. A rule receives samples in time order and reports
-  events, so the same rule works on a log and on a live link. Thresholds come from settings.
+- **Analysis rule:** one class per kind of event. A rule reads the stored flight and keeps no state, so the
+  same rule works on a log and, run again every second, on a live link. Thresholds come from settings.
 
 A new source or rule is a new class plus one line of registration. There is no runtime plugin system:
 nobody needs to add modules without rebuilding, and it would complicate deployment and testing.
@@ -115,8 +115,10 @@ An event has a start and end time, vehicle, position, type, severity, measured v
 The user-facing sentence is built from these fields in the application layer, so rules stay
 independent of language.
 
-An event states only what the data supports, and a cause is only ever given as possible. While GPS is lost, the true position is unknown, so the
-text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m".
+An event states only what the data supports, and a cause is only ever given as possible. While GPS is lost, the true
+position is unknown, so the text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m".
+
+A value that trembles around a limit gives one event, not many: short breaks do not split it.
 
 ## Link quality
 

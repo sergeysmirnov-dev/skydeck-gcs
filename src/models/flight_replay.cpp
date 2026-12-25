@@ -8,6 +8,7 @@
 #include "core/link_quality.h"
 #include "core/mode_spans.h"
 #include "models/event_text.h"
+#include "models/flight_report.h"
 
 #include <QDateTime>
 #include <QFuture>
@@ -173,10 +174,10 @@ void FlightReplay::open(const QUrl &file)
     emit loadingChanged();
 
     auto promise = std::make_shared<QPromise<LoadedFlight>>();
-    promise->future().then(this, [this, request](QFuture<LoadedFlight> result) {
+    promise->future().then(this, [this, request, logName = file.fileName()](QFuture<LoadedFlight> result) {
         // The user may have opened another file in the meantime.
         if (request == m_lastRequest)
-            finishLoading(result.takeResult());
+            finishLoading(result.takeResult(), logName);
     });
     QThreadPool::globalInstance()->start([promise, path = file.toLocalFile()] {
         promise->start();
@@ -191,18 +192,17 @@ void FlightReplay::clearError()
     emit loadingChanged();
 }
 
-void FlightReplay::finishLoading(LoadedFlight flight)
+void FlightReplay::finishLoading(LoadedFlight flight, const QString &logName)
 {
     m_loading = false;
     m_errorText = flight.error;
     if (flight.error.isEmpty()) {
         setPlaying(false);
         m_flight = std::move(flight);
+        m_logName = logName;
         m_vehicle = m_flight.store.mainVehicle();
         m_range = m_vehicle->timeRange().value_or(TimeRange{});
-        m_title = QLocale::c().toString(
-            QDateTime::fromMSecsSinceEpoch(m_range.startUs / 1000, QTimeZone::UTC),
-            QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
+        m_title = QLocale::c().toString(startTime(), QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
         m_track = trackOf(*m_vehicle);
         m_modes = modesOf(*m_vehicle, m_range.startUs);
         m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
@@ -224,6 +224,34 @@ void FlightReplay::finishLoading(LoadedFlight flight)
         emit positionChanged();
     }
     emit loadingChanged();
+}
+
+QDateTime FlightReplay::startTime() const
+{
+    return QDateTime::fromMSecsSinceEpoch(m_range.startUs / 1000, QTimeZone::UTC);
+}
+
+QString FlightReplay::reportName() const
+{
+    return startTime().toString(QStringLiteral("'flight_'yyyy-MM-dd_HHmm'.pdf'"));
+}
+
+bool FlightReplay::saveReport(const QUrl &file)
+{
+    if (!m_vehicle)
+        return false;
+    const QString error = writePdf({.title = m_title,
+                                    .logName = m_logName,
+                                    .durationS = durationS(),
+                                    .skippedBytes = skippedBytes(),
+                                    .summary = summaryOf(*m_vehicle),
+                                    .events = m_events,
+                                    .track = m_track,
+                                    .altitudeChart = m_altitudeChart},
+                                   file.toLocalFile());
+    m_errorText = error.isEmpty() ? QString() : tr("Cannot save the report: %1").arg(error);
+    emit loadingChanged();
+    return error.isEmpty();
 }
 
 void FlightReplay::findEvents()
