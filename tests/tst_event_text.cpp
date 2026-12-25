@@ -31,6 +31,7 @@ private slots:
     void longDurationIsInMinutes();
     void repeatedErrorIsCounted();
     void modeChangeNamesOnlyRecentWarning();
+    void modeChangeQuotesNearestAutopilotMessage();
     void percentSignInMessageIsKept();
 };
 
@@ -76,6 +77,25 @@ void TestEventText::modeChangeNamesOnlyRecentWarning()
     QCOMPARE(eventDetail(change, {old, change, later}), "Was AUTO");
     const FlightEvent recent = eventOf(EventType::LinkLost, 80, 90);
     QCOMPARE(eventDetail(change, {old, recent, change}), "Was AUTO. 20 s after: No link for 10 s");
+}
+
+void TestEventText::modeChangeQuotesNearestAutopilotMessage()
+{
+    FlightEvent change = eventOf(EventType::ModeChange, 100, 100);
+    change.severity = Severity::Info;
+    change.text = "RTL";
+    change.previousText = "AUTO";
+    change.precedingMessage = {.timestampUs = 94 * kSecondUs, .text = "Battery %1 is low"};
+    const FlightEvent earlier = eventOf(EventType::LinkLost, 80, 90);
+    QCOMPARE(eventDetail(change, {earlier, change}),
+             "Was AUTO. 6 s after autopilot message: \"Battery %1 is low\"");
+
+    const FlightEvent nearer = eventOf(EventType::LinkLost, 96, 106);
+    QCOMPARE(eventDetail(change, {nearer, change}), "Was AUTO. 4 s after: No link for 10 s");
+
+    change.precedingMessage->timestampUs = change.range.startUs;
+    QCOMPARE(eventDetail(change, {change}),
+             "Was AUTO. Right after autopilot message: \"Battery %1 is low\"");
 }
 
 void TestEventText::percentSignInMessageIsKept()

@@ -117,6 +117,7 @@ independent of language.
 
 An event states only what the data supports, and a cause is only ever given as possible. While GPS is lost, the true
 position is unknown, so the text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m".
+A mode change quotes the last warning the autopilot sent before it, without saying that one caused the other.
 
 A value that trembles around a limit gives one event, not many: short breaks do not split it.
 

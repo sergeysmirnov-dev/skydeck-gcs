@@ -39,7 +39,14 @@ QString text(const std::string &value)
     return QString::fromStdString(value).simplified();
 }
 
-// What a mode change may be a reaction to. The reader draws the conclusion.
+QString afterText(std::int64_t earlierUs, std::int64_t laterUs)
+{
+    return laterUs - earlierUs < 1'000'000 ? tr("Right after")
+                                           : tr("%1 after").arg(durationText(earlierUs, laterUs));
+}
+
+// What a mode change may be a reaction to: the nearest warning, in the autopilot's own
+// words when it sent any. The reader draws the conclusion.
 QString precedingWarning(const FlightEvent &event, const std::vector<FlightEvent> &allEvents)
 {
     constexpr std::int64_t searchUs = 30'000'000;
@@ -49,10 +56,14 @@ QString precedingWarning(const FlightEvent &event, const std::vector<FlightEvent
         if (other.severity == Severity::Warning && agoUs >= 0 && agoUs <= searchUs)
             latest = &other;
     }
+    const auto &message = event.precedingMessage;
+    if (message && (!latest || message->timestampUs >= latest->range.startUs)) {
+        return tr("%1 autopilot message: \"%2\"")
+            .arg(afterText(message->timestampUs, event.range.startUs), text(message->text));
+    }
     if (!latest)
         return {};
-    return tr("%1 after: %2")
-        .arg(durationText(latest->range.startUs, event.range.startUs), eventTitle(*latest));
+    return tr("%1: %2").arg(afterText(latest->range.startUs, event.range.startUs), eventTitle(*latest));
 }
 
 } // namespace

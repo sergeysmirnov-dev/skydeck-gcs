@@ -31,6 +31,8 @@ struct FlightEvent {
 
     std::string text; // AutopilotError: the message. ModeChange: the new mode.
     std::string previousText; // ModeChange: the mode before.
+    // ModeChange: the last warning or error the autopilot sent shortly before, if any.
+    std::optional<MessageSample> precedingMessage;
 };
 
 } // namespace groundseen

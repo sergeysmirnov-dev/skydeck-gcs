@@ -85,6 +85,7 @@ private slots:
     void repeatedErrorIsOneEvent();
 
     void modeChangeIsFound();
+    void modeChangeKeepsWarningSentBefore();
     void sameModeGivesNoEvent();
 
     void highAltitudeIsFound();
@@ -232,6 +233,27 @@ void TestAnalysis::modeChangeIsFound()
     QCOMPARE(events[0].range.startUs, kSecondUs);
     QCOMPARE(events[0].text, std::string("RTL"));
     QCOMPARE(events[0].previousText, std::string("AUTO"));
+}
+
+void TestAnalysis::modeChangeKeepsWarningSentBefore()
+{
+    const auto messageBeforeChange = [](const std::vector<MessageSample> &messages) {
+        VehicleData vehicle;
+        vehicle.heartbeats.append({.timestampUs = 0, .modeName = "AUTO"});
+        vehicle.heartbeats.append({.timestampUs = 100 * kSecondUs, .modeName = "RTL"});
+        for (const MessageSample &sample : messages)
+            vehicle.messages.append(sample);
+        const auto events = ModeChangeRule().findEvents(vehicle);
+        const auto &found = events.at(0).precedingMessage;
+        return found ? found->text : std::string();
+    };
+    QCOMPARE(messageBeforeChange({message(80, MessageLevel::Error, "EKF variance"),
+                                  message(94, MessageLevel::Warning, "Battery 1 is low"),
+                                  message(96, MessageLevel::Info, "Reached waypoint"),
+                                  message(101, MessageLevel::Error, "Too late")}),
+             std::string("Battery 1 is low"));
+    QCOMPARE(messageBeforeChange({message(69, MessageLevel::Error, "Too old")}), std::string());
+    QCOMPARE(messageBeforeChange({}), std::string());
 }
 
 void TestAnalysis::sameModeGivesNoEvent()

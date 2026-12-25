@@ -170,6 +170,7 @@ std::vector<FlightEvent> AutopilotErrorRule::findEvents(const VehicleData &vehic
 
 std::vector<FlightEvent> ModeChangeRule::findEvents(const VehicleData &vehicle) const
 {
+    constexpr std::int64_t searchUs = 30 * kSecondUs;
     std::vector<FlightEvent> events;
     const std::vector<ModeSpan> modes = modeSpans(vehicle);
     for (std::size_t i = 1; i < modes.size(); ++i) {
@@ -179,6 +180,11 @@ std::vector<FlightEvent> ModeChangeRule::findEvents(const VehicleData &vehicle) 
         event.range = {modes[i].range.startUs, modes[i].range.startUs};
         event.text = modes[i].modeName;
         event.previousText = modes[i - 1].modeName;
+        for (const MessageSample &message : vehicle.messages.samples()) {
+            const std::int64_t agoUs = event.range.startUs - message.timestampUs;
+            if (message.level != MessageLevel::Info && agoUs >= 0 && agoUs <= searchUs)
+                event.precedingMessage = message;
+        }
         events.push_back(event);
     }
     return events;

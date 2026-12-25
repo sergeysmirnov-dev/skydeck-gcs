@@ -172,7 +172,7 @@ void TestFlightReplay::plantedProblemsAreFound()
         {508.25, true, "Higher than 120 m above takeoff point", "Up to 125 m, lasted 24 s"},
         {699.75, true, "No link for 10 s", "The next known position is 31 m away"},
         {913, true, "Battery below 20%", "Lowest value 1%"},
-        {936, false, "Mode changed to RTL", "Was AUTO. 23 s after: Battery below 20%"},
+        {936, false, "Mode changed to RTL", "Was AUTO. 6 s after autopilot message: \"Battery 1 is low\""},
     };
     const QList<EventItem> events = replay.events();
     QCOMPARE(events.size(), expected.size());
