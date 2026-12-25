@@ -1,0 +1,5 @@
+/build/
+/CMakeUserPresets.json
+/.vscode/
+.qmlls.ini
+.qmlls.build.ini
