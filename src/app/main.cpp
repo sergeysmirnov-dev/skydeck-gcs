@@ -11,6 +11,8 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    // Settings are stored under these two names.
+    QCoreApplication::setOrganizationName(QStringLiteral("GroundSeen"));
     QCoreApplication::setApplicationName(QStringLiteral("GroundSeen"));
     QCoreApplication::setApplicationVersion(QStringLiteral(GROUNDSEEN_VERSION));
 

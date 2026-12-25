@@ -12,8 +12,6 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
-    // Objects with "timeS" and "warning".
-    required property var events
     property bool allCharts: false
 
     color: Theme.panel
@@ -66,6 +64,39 @@ Rectangle {
             text: qsTr("max %1").arg(chart.chartData.maximum)
             color: Theme.textMuted
             font.pixelSize: Theme.fontSmall
+        }
+    }
+
+    component SpanRow: Item {
+        id: spanRow
+
+        required property list<timelineSpan> spans
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: 22
+
+        Repeater {
+            model: spanRow.spans
+
+            Rectangle {
+                id: span
+
+                required property timelineSpan modelData
+
+                x: plot.xAt(modelData.startS)
+                width: Math.max(1, plot.xAt(modelData.endS) - x - 2)
+                height: spanRow.height
+                radius: 3
+                color: Theme.panelRaised
+
+                Label {
+                    anchors.centerIn: parent
+                    width: Math.max(0, Math.min(implicitWidth, parent.width - 4))
+                    text: span.modelData.name
+                    elide: Text.ElideRight
+                    font.pixelSize: Theme.fontSmall
+                }
+            }
         }
     }
 
@@ -135,33 +166,12 @@ Rectangle {
                 width: parent.width
                 spacing: 4
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 22
-
-                    Repeater {
-                        model: root.flight.modes
-
-                        Rectangle {
-                            id: mode
-
-                            required property timelineSpan modelData
-
-                            x: plot.xAt(modelData.startS)
-                            width: Math.max(1, plot.xAt(modelData.endS) - x - 2)
-                            height: parent.height
-                            radius: 3
-                            color: Theme.panelRaised
-
-                            Label {
-                                anchors.centerIn: parent
-                                width: Math.max(0, Math.min(implicitWidth, parent.width - 4))
-                                text: mode.modelData.name
-                                elide: Text.ElideRight
-                                font.pixelSize: Theme.fontSmall
-                            }
-                        }
-                    }
+                SpanRow {
+                    spans: root.flight.phases
+                }
+                SpanRow {
+                    spans: root.flight.modes
+                    visible: root.allCharts
                 }
                 Chart {
                     name: qsTr("Altitude, m")
@@ -212,10 +222,10 @@ Rectangle {
             }
 
             Repeater {
-                model: root.events
+                model: root.flight.events
 
                 Rectangle {
-                    required property var modelData
+                    required property eventItem modelData
 
                     x: plot.xAt(modelData.timeS) - 1
                     y: 26

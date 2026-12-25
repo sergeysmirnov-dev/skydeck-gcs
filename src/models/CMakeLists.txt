@@ -7,11 +7,13 @@ qt_add_qml_module(groundseen_models
     OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/qml_modules/GroundSeen/Models
     SOURCES
         chart_data.h
+        event_text.cpp
+        event_text.h
         flight_loader.cpp
         flight_loader.h
         flight_replay.cpp
         flight_replay.h
-        timeline_span.h
+        timeline_items.h
 )
 # The generated type registration includes our headers by file name only.
 target_include_directories(groundseen_models
@@ -19,6 +21,6 @@ target_include_directories(groundseen_models
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(groundseen_models
-    PUBLIC groundseen_core groundseen_sources Qt6::Positioning Qt6::Qml
+    PUBLIC groundseen_analysis groundseen_core groundseen_sources Qt6::Positioning Qt6::Qml
     PRIVATE groundseen_mavlink groundseen_warnings
 )

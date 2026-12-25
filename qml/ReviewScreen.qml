@@ -11,8 +11,6 @@ FocusScope {
     id: root
 
     required property FlightReplay flight
-    // Filled by the analysis rules when they are implemented.
-    readonly property var events: []
 
     focus: true
 
@@ -22,9 +20,10 @@ FocusScope {
     Keys.onRightPressed: flight.seek(flight.positionS + 5)
 
     function showEvent(index: int) {
-        const event = events[index]
+        const event = flight.events[index]
         flight.seek(event.timeS)
-        map.showCoordinate(event.coordinate)
+        if (event.coordinate.isValid)
+            map.showCoordinate(event.coordinate)
     }
 
     FrameAnimation {
@@ -38,6 +37,13 @@ FocusScope {
         title: qsTr("Open flight log")
         nameFilters: [qsTr("Telemetry logs (*.tlog)"), qsTr("All files (*)")]
         onAccepted: root.flight.open(selectedFile)
+    }
+
+    LimitsDialog {
+        id: limitsDialog
+
+        anchors.centerIn: parent
+        flight: root.flight
     }
 
     Shortcut {
@@ -59,15 +65,15 @@ FocusScope {
 
         TopBar {
             flight: root.flight
-            warningCount: root.events.filter(event => event.warning).length
             Layout.fillWidth: true
             onOpenRequested: openDialog.open()
+            onLimitsRequested: limitsDialog.open()
         }
         RowLayout {
             spacing: 1
 
             EventPanel {
-                events: root.events
+                flight: root.flight
                 Layout.fillHeight: true
                 onEventSelected: index => root.showEvent(index)
             }
@@ -79,7 +85,7 @@ FocusScope {
 
                     objectName: "flightMap"
                     track: root.flight.track
-                    markers: root.events
+                    markers: root.flight.events
                     vehicle: root.flight.coordinate
                     headingDeg: isNaN(root.flight.headingDeg) ? 0 : root.flight.headingDeg
                     Layout.fillWidth: true
@@ -135,7 +141,6 @@ FocusScope {
         }
         Timeline {
             flight: root.flight
-            events: root.events
             Layout.fillWidth: true
         }
     }

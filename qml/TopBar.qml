@@ -10,9 +10,9 @@ Rectangle {
     id: root
 
     required property FlightReplay flight
-    required property int warningCount
 
     signal openRequested()
+    signal limitsRequested()
 
     color: Theme.panel
     implicitHeight: 52
@@ -33,13 +33,13 @@ Rectangle {
             color: Theme.textMuted
         }
         RowLayout {
-            visible: root.warningCount > 0
+            visible: root.flight.warningCount > 0
             spacing: 6
 
             EventIcon {}
             Label {
-                text: root.warningCount === 1 ? qsTr("1 warning")
-                                                     : qsTr("%1 warnings").arg(root.warningCount)
+                text: root.flight.warningCount === 1 ? qsTr("1 warning")
+                                                     : qsTr("%1 warnings").arg(root.flight.warningCount)
                 color: Theme.warning
             }
         }
@@ -56,6 +56,12 @@ Rectangle {
             focusPolicy: Qt.TabFocus
             text: qsTr("Open log…")
             onClicked: root.openRequested()
+        }
+        Button {
+            objectName: "limitsButton"
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Limits…")
+            onClicked: root.limitsRequested()
         }
         Button {
             focusPolicy: Qt.TabFocus

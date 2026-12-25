@@ -11,6 +11,7 @@ qt_add_qml_module(groundseen_ui
         EventIcon.qml
         EventPanel.qml
         FlightMap.qml
+        LimitsDialog.qml
         LineChart.qml
         Main.qml
         ReadoutBar.qml

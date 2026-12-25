@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 import QtTest
 import GroundSeen
 import GroundSeen.Models
@@ -67,6 +68,42 @@ Item {
             mouseMove(area, area.width + 500, 40)
             mouseRelease(area)
             compare(replay.positionS, replay.durationS)
+        }
+
+        function test_eventClickMovesCursorAndMap() {
+            const list = findChild(screen, "eventList")
+            compare(list.count, 7)
+            const event = replay.events[1]
+            mouseClick(list.itemAtIndex(1))
+            fuzzyCompare(replay.positionS, event.timeS, 0.001)
+            verify(replay.gpsLost)
+            const center = findChild(screen, "flightMap").map.center
+            verify(center.distanceTo(event.coordinate) < 1)
+            keyClick(Qt.Key_Space)
+            verify(replay.playing)
+        }
+
+        function test_messagesFollowCursor() {
+            mouseClick(findChild(screen, "messagesTab"))
+            const list = findChild(screen, "messageList")
+            tryVerify(() => list.itemAtIndex(1))
+            replay.seek(300)
+            compare(list.currentIndex, 0)
+            mouseClick(list.itemAtIndex(1))
+            compare(list.currentIndex, 1)
+            verify(replay.positionS > 929)
+        }
+
+        function test_limitChangesEvents() {
+            mouseClick(findChild(screen, "limitsButton"))
+            const box = findChild(screen.Overlay.overlay, "altitudeLimitBox")
+            tryVerify(() => box.visible)
+            mouseClick(box.up.indicator)
+            compare(replay.altitudeLimitM, 130)
+            compare(replay.warningCount, 4)
+            keyClick(Qt.Key_Escape)
+            tryVerify(() => !box.visible)
+            replay.altitudeLimitM = 120
         }
 
         function test_hoverShowsTimeWithoutSeeking() {

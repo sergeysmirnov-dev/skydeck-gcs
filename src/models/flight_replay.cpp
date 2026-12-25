@@ -4,8 +4,10 @@
 #include "models/flight_replay.h"
 
 #include "core/chart_series.h"
+#include "core/flight_summary.h"
 #include "core/link_quality.h"
 #include "core/mode_spans.h"
+#include "models/event_text.h"
 
 #include <QDateTime>
 #include <QFuture>
@@ -35,15 +37,16 @@ double secondsBetween(std::int64_t startUs, std::int64_t endUs)
     return double(endUs - startUs) / kUsPerSecond;
 }
 
+QGeoCoordinate coordinateOf(const PositionSample &sample)
+{
+    return QGeoCoordinate(sample.latitudeDeg, sample.longitudeDeg);
+}
+
 QList<QGeoCoordinate> trackOf(const VehicleData &vehicle)
 {
     QList<QGeoCoordinate> track;
-    for (const PositionSample &sample : vehicle.positions.samples()) {
-        const QGeoCoordinate coordinate(sample.latitudeDeg, sample.longitudeDeg);
-        // A hovering drone adds thousands of points that nobody can see.
-        if (track.isEmpty() || track.last().distanceTo(coordinate) >= kMinTrackStepM)
-            track.append(coordinate);
-    }
+    for (const PositionSample &sample : simplifiedTrack(vehicle, kMinTrackStepM))
+        track.append(coordinateOf(sample));
     return track;
 }
 
@@ -118,6 +121,41 @@ QList<TimelineSpan> modesOf(const VehicleData &vehicle, std::int64_t startUs)
     return modes;
 }
 
+QString phaseName(FlightPhase phase)
+{
+    switch (phase) {
+    case FlightPhase::Takeoff:
+        return FlightReplay::tr("Takeoff");
+    case FlightPhase::Flight:
+        return FlightReplay::tr("Flight");
+    case FlightPhase::Return:
+        return FlightReplay::tr("Return");
+    }
+    return {};
+}
+
+QList<TimelineSpan> phaseSpansOf(const VehicleData &vehicle, std::int64_t startUs)
+{
+    QList<TimelineSpan> phases;
+    for (const PhaseSpan &span : phasesOf(vehicle)) {
+        phases.append({.name = phaseName(span.phase),
+                       .startS = secondsBetween(startUs, span.range.startUs),
+                       .endS = secondsBetween(startUs, span.range.endUs)});
+    }
+    return phases;
+}
+
+QList<MessageItem> messagesOf(const VehicleData &vehicle, std::int64_t startUs)
+{
+    QList<MessageItem> messages;
+    for (const MessageSample &sample : vehicle.messages.samples()) {
+        messages.append({.timeS = secondsBetween(startUs, sample.timestampUs),
+                         .warning = sample.level != MessageLevel::Info,
+                         .text = QString::fromStdString(sample.text).simplified()});
+    }
+    return messages;
+}
+
 double percentOf(const BatterySample &sample)
 {
     return sample.remainingPercent ? *sample.remainingPercent : kUnknown;
@@ -167,6 +205,8 @@ void FlightReplay::finishLoading(LoadedFlight flight)
             QStringLiteral("d MMM yyyy, HH:mm 'UTC'"));
         m_track = trackOf(*m_vehicle);
         m_modes = modesOf(*m_vehicle, m_range.startUs);
+        m_phases = phaseSpansOf(*m_vehicle, m_range.startUs);
+        m_messages = messagesOf(*m_vehicle, m_range.startUs);
         const std::vector<TimeRange> gaps = linkGaps(*m_vehicle);
         const auto &motion = m_vehicle->motion.samples();
         m_altitudeChart = chartOf(motion, m_range, gaps, [](const MotionSample &sample) {
@@ -180,9 +220,55 @@ void FlightReplay::finishLoading(LoadedFlight flight)
         m_positionUs = m_range.startUs;
         m_state = stateAt(*m_vehicle, m_positionUs);
         emit flightChanged();
+        findEvents();
         emit positionChanged();
     }
     emit loadingChanged();
+}
+
+void FlightReplay::findEvents()
+{
+    m_events.clear();
+    if (m_vehicle) {
+        const std::vector<FlightEvent> events = analyseFlight(*m_vehicle, m_settings);
+        for (const FlightEvent &event : events) {
+            m_events.append({
+                .timeS = secondsBetween(m_range.startUs, event.range.startUs),
+                .endS = secondsBetween(m_range.startUs, event.range.endUs),
+                .warning = event.severity == Severity::Warning,
+                .title = eventTitle(event),
+                .detail = eventDetail(event, events),
+                .coordinate = event.position ? coordinateOf(*event.position) : QGeoCoordinate(),
+            });
+        }
+    }
+    emit eventsChanged();
+}
+
+int FlightReplay::warningCount() const
+{
+    return int(std::ranges::count_if(m_events, &EventItem::warning));
+}
+
+void FlightReplay::setBatteryLimitPercent(int percent)
+{
+    // The value may come from a damaged settings file.
+    percent = std::clamp(percent, 1, 99);
+    if (m_settings.batteryLimitPercent == percent)
+        return;
+    m_settings.batteryLimitPercent = percent;
+    emit limitsChanged();
+    findEvents();
+}
+
+void FlightReplay::setAltitudeLimitM(int altitudeM)
+{
+    altitudeM = std::clamp(altitudeM, 1, 10'000);
+    if (altitudeLimitM() == altitudeM)
+        return;
+    m_settings.altitudeLimitM = altitudeM;
+    emit limitsChanged();
+    findEvents();
 }
 
 void FlightReplay::moveTo(std::int64_t timestampUs)
@@ -290,9 +376,7 @@ double FlightReplay::positionS() const
 
 QGeoCoordinate FlightReplay::coordinate() const
 {
-    return m_state.position
-        ? QGeoCoordinate(m_state.position->latitudeDeg, m_state.position->longitudeDeg)
-        : QGeoCoordinate();
+    return m_state.position ? coordinateOf(*m_state.position) : QGeoCoordinate();
 }
 
 double FlightReplay::headingDeg() const
@@ -338,4 +422,10 @@ int FlightReplay::satellites() const
 QString FlightReplay::mode() const
 {
     return m_state.heartbeat ? QString::fromStdString(m_state.heartbeat->modeName) : QString();
+}
+
+int FlightReplay::currentMessage() const
+{
+    const auto next = std::ranges::upper_bound(m_messages, positionS(), {}, &MessageItem::timeS);
+    return int(next - m_messages.begin()) - 1;
 }

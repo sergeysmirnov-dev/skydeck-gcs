@@ -4,9 +4,10 @@
 #pragma once
 
 #include "models/chart_data.h"
+#include "analysis/flight_analysis.h"
 #include "core/vehicle_state.h"
 #include "models/flight_loader.h"
-#include "models/timeline_span.h"
+#include "models/timeline_items.h"
 
 #include <QGeoCoordinate>
 #include <QObject>
@@ -28,12 +29,20 @@ class FlightReplay : public QObject
     Q_PROPERTY(double durationS READ durationS NOTIFY flightChanged)
     Q_PROPERTY(double skippedBytes READ skippedBytes NOTIFY flightChanged)
     Q_PROPERTY(QList<QGeoCoordinate> track READ track NOTIFY flightChanged)
+    Q_PROPERTY(QList<TimelineSpan> phases READ phases NOTIFY flightChanged)
+    Q_PROPERTY(QList<MessageItem> messages READ messages NOTIFY flightChanged)
     Q_PROPERTY(QList<TimelineSpan> modes READ modes NOTIFY flightChanged)
     Q_PROPERTY(double timeMarkStepS READ timeMarkStepS NOTIFY flightChanged)
     Q_PROPERTY(ChartData altitudeChart READ altitudeChart NOTIFY flightChanged)
     Q_PROPERTY(ChartData speedChart READ speedChart NOTIFY flightChanged)
     Q_PROPERTY(ChartData batteryChart READ batteryChart NOTIFY flightChanged)
     Q_PROPERTY(ChartData linkChart READ linkChart NOTIFY flightChanged)
+
+    Q_PROPERTY(QList<EventItem> events READ events NOTIFY eventsChanged)
+    Q_PROPERTY(int warningCount READ warningCount NOTIFY eventsChanged)
+    // Changing a limit searches the flight again.
+    Q_PROPERTY(int batteryLimitPercent READ batteryLimitPercent WRITE setBatteryLimitPercent NOTIFY limitsChanged)
+    Q_PROPERTY(int altitudeLimitM READ altitudeLimitM WRITE setAltitudeLimitM NOTIFY limitsChanged)
 
     Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
     Q_PROPERTY(double playbackSpeed READ playbackSpeed WRITE setPlaybackSpeed NOTIFY playbackSpeedChanged)
@@ -50,6 +59,8 @@ class FlightReplay : public QObject
     Q_PROPERTY(double linkPercent READ linkPercent NOTIFY positionChanged)
     Q_PROPERTY(bool linkLost READ isLinkLost NOTIFY positionChanged)
     Q_PROPERTY(QString mode READ mode NOTIFY positionChanged)
+    // Index of the last message sent before the time cursor, or -1.
+    Q_PROPERTY(int currentMessage READ currentMessage NOTIFY positionChanged)
 
 public:
     explicit FlightReplay(QObject *parent = nullptr);
@@ -78,12 +89,21 @@ public:
     double durationS() const;
     double skippedBytes() const { return double(m_flight.stats.skippedByteCount); }
     QList<QGeoCoordinate> track() const { return m_track; }
+    QList<TimelineSpan> phases() const { return m_phases; }
+    QList<MessageItem> messages() const { return m_messages; }
     QList<TimelineSpan> modes() const { return m_modes; }
     double timeMarkStepS() const;
     ChartData altitudeChart() const { return m_altitudeChart; }
     ChartData speedChart() const { return m_speedChart; }
     ChartData batteryChart() const { return m_batteryChart; }
     ChartData linkChart() const { return m_linkChart; }
+
+    QList<EventItem> events() const { return m_events; }
+    int warningCount() const;
+    int batteryLimitPercent() const { return m_settings.batteryLimitPercent; }
+    void setBatteryLimitPercent(int percent);
+    int altitudeLimitM() const { return int(m_settings.altitudeLimitM); }
+    void setAltitudeLimitM(int altitudeM);
 
     bool isPlaying() const { return m_playing; }
     double playbackSpeed() const { return m_playbackSpeed; }
@@ -101,16 +121,20 @@ public:
     double linkPercent() const;
     bool isLinkLost() const { return m_state.linkLost; }
     QString mode() const;
+    int currentMessage() const;
 
 signals:
     void loadingChanged();
     void flightChanged();
+    void eventsChanged();
+    void limitsChanged();
     void playingChanged();
     void playbackSpeedChanged();
     void positionChanged();
 
 private:
     void finishLoading(LoadedFlight flight);
+    void findEvents();
     void setPlaying(bool playing);
     std::int64_t timestampAt(double timeS) const;
     groundseen::VehicleState receivedStateAt(double timeS) const;
@@ -126,6 +150,10 @@ private:
     ChartData m_batteryChart;
     ChartData m_linkChart;
     QList<TimelineSpan> m_modes;
+    QList<TimelineSpan> m_phases;
+    QList<MessageItem> m_messages;
+    QList<EventItem> m_events;
+    groundseen::AnalysisSettings m_settings;
 
     std::int64_t m_positionUs = 0;
     groundseen::VehicleState m_state;

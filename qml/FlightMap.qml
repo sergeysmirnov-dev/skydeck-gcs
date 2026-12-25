@@ -81,6 +81,7 @@ MapView {
             required property var modelData
 
             coordinate: modelData.coordinate
+            visible: coordinate.isValid
             anchorPoint: Qt.point(dot.width / 2, dot.height / 2)
 
             sourceItem: EventIcon {

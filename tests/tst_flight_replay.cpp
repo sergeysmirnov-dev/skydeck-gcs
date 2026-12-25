@@ -35,6 +35,9 @@ private slots:
     void lostLinkBreaksCharts();
     void weakLinkIsMeasured();
     void modesCoverTheFlight();
+    void plantedProblemsAreFound();
+    void limitsChangeEvents();
+    void messagesFollowTimeCursor();
     void playbackStopsAtTheEnd();
     void seekStaysInsideTheFlight();
     void failedOpenKeepsTheFlight();
@@ -143,6 +146,77 @@ void TestFlightReplay::modesCoverTheFlight()
     QVERIFY(std::abs(modes[1].startS - 45) < 0.1);
     QCOMPARE(modes[1].endS, modes[2].startS);
     QVERIFY(std::abs(modes[2].endS - replay.durationS()) < 0.1);
+}
+
+void TestFlightReplay::plantedProblemsAreFound()
+{
+    FlightReplay replay;
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+
+    struct Expected {
+        double timeS;
+        bool warning;
+        QString title;
+        QString detail;
+    };
+    const QList<Expected> expected{
+        {45, false, "Mode changed to AUTO", "Was GUIDED"},
+        {252, true, "GPS lost for 6 s", "Position jumped 18 m when it returned"},
+        {254, true, "Autopilot: EKF variance", ""},
+        {508.25, true, "Higher than 120 m above takeoff point", "Up to 125 m, lasted 24 s"},
+        {699.75, true, "No link for 10 s", "The next known position is 31 m away"},
+        {913, true, "Battery below 20%", "Lowest value 1%"},
+        {936, false, "Mode changed to RTL", "Was AUTO. 23 s after: Battery below 20%"},
+    };
+    const QList<EventItem> events = replay.events();
+    QCOMPARE(events.size(), expected.size());
+    for (qsizetype i = 0; i < events.size(); ++i) {
+        QCOMPARE(events[i].title, expected[i].title);
+        QCOMPARE(events[i].detail, expected[i].detail);
+        QCOMPARE(events[i].warning, expected[i].warning);
+        QVERIFY(std::abs(events[i].timeS - expected[i].timeS) < 0.1);
+        QVERIFY(events[i].coordinate.isValid());
+    }
+    QCOMPARE(replay.warningCount(), 5);
+
+    QStringList phases;
+    for (const TimelineSpan &phase : replay.phases())
+        phases.append(phase.name);
+    QCOMPARE(phases, QStringList({"Takeoff", "Flight", "Return"}));
+}
+
+void TestFlightReplay::limitsChangeEvents()
+{
+    FlightReplay replay;
+    replay.setBatteryLimitPercent(50);
+    QVERIFY(replay.events().isEmpty());
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    const auto hasEvent = [&replay](const QString &title) {
+        return std::ranges::any_of(replay.events(),
+                                   [&title](const EventItem &event) { return event.title == title; });
+    };
+    QVERIFY(hasEvent("Battery below 50%"));
+    replay.setAltitudeLimitM(130);
+    QCOMPARE(replay.warningCount(), 4);
+    replay.setAltitudeLimitM(40);
+    QVERIFY(hasEvent("Higher than 40 m above takeoff point"));
+
+    replay.setBatteryLimitPercent(-7);
+    QCOMPARE(replay.batteryLimitPercent(), 1);
+}
+
+void TestFlightReplay::messagesFollowTimeCursor()
+{
+    FlightReplay replay;
+    QCOMPARE(replay.currentMessage(), -1);
+    QVERIFY(openAndWait(replay, kSurveyFlight));
+    QCOMPARE(replay.messages().size(), 2);
+    QCOMPARE(replay.messages()[1].text, QStringLiteral("Battery 1 is low"));
+    QCOMPARE(replay.currentMessage(), -1);
+    replay.seek(300);
+    QCOMPARE(replay.currentMessage(), 0);
+    replay.seek(replay.messages()[1].timeS);
+    QCOMPARE(replay.currentMessage(), 1);
 }
 
 void TestFlightReplay::playbackStopsAtTheEnd()

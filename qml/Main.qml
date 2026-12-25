@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sergey Smirnov
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import QtCore
 import QtQuick
 import GroundSeen.Models
 
@@ -34,6 +35,11 @@ Window {
 
     FlightReplay {
         id: replay
+    }
+
+    Settings {
+        property alias batteryLimitPercent: replay.batteryLimitPercent
+        property alias altitudeLimitM: replay.altitudeLimitM
     }
 
     ReviewScreen {

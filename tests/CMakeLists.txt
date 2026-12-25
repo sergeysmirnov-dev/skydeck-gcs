@@ -23,6 +23,7 @@ groundseen_add_test(tst_chart_series groundseen_core)
 groundseen_add_test(tst_message_decoder groundseen_mavlink)
 
 groundseen_add_test(tst_tlog_reader groundseen_sources)
+groundseen_add_test(tst_event_text groundseen_models)
 groundseen_add_test(tst_flight_replay groundseen_models)
 groundseen_add_test(tst_review_screen
     Qt6::QuickTest groundseen_modelsplugin groundseen_uiplugin)
