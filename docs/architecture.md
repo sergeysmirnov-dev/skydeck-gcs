@@ -15,7 +15,7 @@ the map and `TimeRange` in `src/core`. Everything else below is planned.
 ```mermaid
 flowchart LR
     tlog[Log file] --> parser
-    udp[UDP link, 0.3] --> parser
+    udp[UDP link, later] --> parser
     parser[MAVLink decoder] --> store[(Flight store)]
     store --> rules[Analysis rules]
     rules --> events[(Events)]
@@ -33,8 +33,10 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/mavlink` | Decoding messages, converting units | `core`, generated MAVLink headers |
 | `src/sources` | Reading log files, later UDP | `core`, `mavlink`, Qt Core and Network |
 | `src/analysis` | Rules that find events | `core` |
+| `src/map` | Map view, tracks, markers, tile cache | Qt Location |
+| `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
 | `src/app` | Threads, Qt models, `main` | all of the above, Qt |
-| `qml` | Presentation only, no calculations | models from `src/app` |
+| `qml` | Application screens, no calculations | models from `src/app`, `map`, `video` |
 
 ## Key decisions
 
@@ -79,6 +81,18 @@ Interfaces exist only where several implementations are certain:
 A new source or rule is a new class plus one line of registration. There is no runtime plugin system:
 nobody needs to add modules without rebuilding, and it would complicate deployment and testing.
 
+### Map and video are reusable modules
+
+Both are useful outside a ground station, so they follow stricter rules:
+
+- they know nothing about drones, MAVLink or this application;
+- they accept simple data: coordinates, a list of points, a stream address, a position in time;
+- each has its own `CMakeLists.txt` and tests.
+
+A camera footprint, for example, is calculated elsewhere and reaches the map as a plain polygon.
+The modules stay in this repository until a second project needs them. Splitting earlier would mean
+maintaining versions with only one user.
+
 ### One owner for shared data
 
 Sources read and decode on a worker thread and pass finished batches to the main thread, which owns
@@ -90,7 +104,7 @@ An event has a start and end time, vehicle, position, type, severity, measured v
 The user-facing sentence is built from these fields in the application layer, so rules stay
 independent of language.
 
-An event states only what the data supports. While GPS is lost, the true position is unknown, so the
+An event states only what the data supports, and a cause is only ever given as possible. While GPS is lost, the true position is unknown, so the
 text says "position jumped 18 m when GPS returned", not "the drone drifted 18 m".
 
 ## Errors

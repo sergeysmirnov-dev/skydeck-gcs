@@ -1,22 +1,24 @@
 # SkyDeck GCS
 
-A ground control station for civil drones, with a strong focus on post-flight review.
+A desktop ground control station for civil drones used in inspection, mapping and search for people.
+It is meant to help carry out a flight, then show what happened and whether the job was completed.
 
 **Status: early development.** The application currently opens a window with an OpenStreetMap map.
-Flight log replay and automatic event detection come next.
+Replay of recorded flights comes next.
 
 > Demo project, civil use only. Not intended for controlling a real aircraft.
 
-## Plan
+## Goals
 
-| Version | Content |
-|---|---|
-| 0.1 | Telemetry log replay, instruments, automatic detection of flight events |
-| 0.2 | Geo-referenced video on the same timeline |
-| 0.3 | Live telemetry and video, gimbal control in a simulator |
-| 0.4 | Flight route |
+- **One screen for flight and review.** Live data and recorded flights share the same layout.
+- **Events in plain words.** Lost GPS, low battery or a broken link is listed with its measured effect.
+  Selecting an event moves the map and instruments to that moment.
+- **Coverage check.** Shows which parts of the site were filmed and which were missed.
+- **Geo-referenced video** on the same timeline as the map and events.
+- **PDF report** of the flight.
+- **Local data.** Flight logs stay on the user's computer.
 
-See [docs/architecture.md](docs/architecture.md) for the design and the reasons behind it.
+The design and the reasons behind it are described in [docs/architecture.md](docs/architecture.md).
 
 ## Build
 
