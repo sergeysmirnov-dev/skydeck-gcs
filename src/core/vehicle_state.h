@@ -11,6 +11,7 @@
 namespace groundseen {
 
 // Latest known values at one moment. A null pointer means there was no data yet.
+// Data that starts within a second counts as already known.
 struct VehicleState {
     const PositionSample *position = nullptr;
     const MotionSample *motion = nullptr;

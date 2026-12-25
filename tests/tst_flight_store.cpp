@@ -64,9 +64,10 @@ void TestFlightStore::mainVehicleHasMostPositions()
 void TestFlightStore::stateHasNoValuesBeforeFirstSample()
 {
     VehicleData vehicle;
-    vehicle.motion.append({.timestampUs = 100});
-    const VehicleState state = stateAt(vehicle, 50);
+    vehicle.motion.append({.timestampUs = 5'000'000});
+    const VehicleState state = stateAt(vehicle, 3'000'000);
     QVERIFY(!state.motion);
+    QVERIFY(stateAt(vehicle, 4'500'000).motion);
     QVERIFY(!state.battery);
     QVERIFY(!state.linkLost);
 }

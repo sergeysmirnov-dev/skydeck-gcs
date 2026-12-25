@@ -80,6 +80,12 @@ void TestFlightReplay::stateFollowsTimeCursor()
     FlightReplay replay;
     QVERIFY(openAndWait(replay, kSurveyFlight));
 
+    // Everything is known right after opening.
+    QVERIFY(!std::isnan(replay.altitudeM()));
+    QVERIFY(!std::isnan(replay.batteryPercent()));
+    QCOMPARE(replay.mode(), QStringLiteral("GUIDED"));
+    QVERIFY(replay.coordinate().isValid());
+
     replay.seek(20.5);
     QCOMPARE(replay.mode(), QStringLiteral("GUIDED"));
     QVERIFY(!replay.isGpsLost());
