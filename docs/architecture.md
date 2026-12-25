@@ -32,7 +32,7 @@ It is one application built from static libraries. Dependencies point one way, t
 | `src/core` | Time, vehicle samples, flight store, events | C++ standard library only |
 | `src/mavlink` | Decoding messages, converting units | `core`, generated MAVLink headers |
 | `src/sources` | Reading log files, later UDP | `core`, `mavlink`, Qt Core and Network |
-| `src/analysis` | Rules that find events | `core` |
+| `src/analysis` | Rules that find events, coverage calculation | `core` |
 | `src/map` | Map view, tracks, markers, tile cache | Qt Location |
 | `src/video` | Playing a file or an RTSP stream (later) | Qt, a video library to be chosen |
 | `src/app` | Threads, Qt models, `main` | all of the above, Qt |
@@ -92,6 +92,15 @@ Both are useful outside a ground station, so they follow stricter rules:
 A camera footprint, for example, is calculated elsewhere and reaches the map as a plain polygon.
 The modules stay in this repository until a second project needs them. Splitting earlier would mean
 maintaining versions with only one user.
+
+### Coverage is calculated from telemetry
+
+The filmed area depends on aircraft position, camera angles and field of view, so it does not need the
+video itself. Each part of the frame is projected onto the ground separately, because in a tilted view
+the far edge has a lower resolution than the near one.
+
+Ground height comes through one function. The first version returns flat ground; elevation files can
+replace it later without changing the rest of the calculation.
 
 ### One owner for shared data
 

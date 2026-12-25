@@ -1,24 +1,42 @@
-# SkyDeck GCS
+# GroundSeen
 
-A desktop ground control station for civil drones used in inspection, mapping and search for people.
-It is meant to help carry out a flight, then show what happened and whether the job was completed.
+A desktop ground control station for civil drones. It is designed to plan and fly missions, and then show
+what the drone filmed, in how much detail, and what it missed.
+Intended for civil surveys, site inspection and search for missing people.
 
 **Status: early development.** The application currently opens a window with an OpenStreetMap map.
 Replay of recorded flights comes next.
 
-> Demo project, civil use only. Not intended for controlling a real aircraft.
+> Demo project, civil use only. Not tested with a real aircraft.
+> If you connect one, you do so at your own risk: the author is not liable for crashes, damage or injury.
 
 ## Goals
 
-- **One screen for flight and review.** Live data and recorded flights share the same layout.
+- **Flight and review on one screen.** Routes, basic commands and live data share the layout with recorded flights.
 - **Events in plain words.** Lost GPS, low battery or a broken link is listed with its measured effect.
   Selecting an event moves the map and instruments to that moment.
-- **Coverage check.** Shows which parts of the site were filmed and which were missed.
+- **Coverage check.** Outline a site and see which parts were filmed, at what ground resolution, and which
+  were missed. The result is an estimate and its limits are shown on the map.
 - **Geo-referenced video** on the same timeline as the map and events.
 - **PDF report** of the flight.
 - **Local data.** Flight logs stay on the user's computer.
 
 The design and the reasons behind it are described in [docs/architecture.md](docs/architecture.md).
+
+## Roadmap
+
+| Version | Content |
+|---|---|
+| 0.1 | Log replay, instruments, flight events, basic PDF report |
+| 0.2 | Coverage check from telemetry: filmed area, ground resolution, gaps; when a selected place was filmed |
+| 0.3 | Geo-referenced video on the shared timeline, export of frames with coordinates |
+| 0.4 | Live telemetry and video, gimbal, basic flight commands, offline maps |
+| 0.5 | Route, planned versus actual flight, terrain elevation |
+| 0.6 | Hints for finding missing people in video |
+| 0.7 | Virtual joystick |
+| 0.8 | Video in the browser |
+
+Flight commands are developed and tested with a simulator.
 
 ## Build
 
@@ -39,7 +57,7 @@ ctest --preset windows-debug
 
 Copyright (C) 2026 Sergey Smirnov
 
-SkyDeck GCS is free software: you can redistribute it and/or modify it under the terms of the
+GroundSeen is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version. It comes with no warranty. See [LICENSE](LICENSE).
 
