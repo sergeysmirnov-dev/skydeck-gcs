@@ -30,6 +30,11 @@ MapView {
             name: "osm.mapping.providersrepository.disabled"
             value: true
         }
+        // The tile server forbids loading tiles the user is not looking at.
+        PluginParameter {
+            name: "osm.mapping.prefetching_style"
+            value: "NoPrefetching"
+        }
     }
 
     // Default home position of the ArduPilot simulator.
